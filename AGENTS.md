@@ -121,3 +121,8 @@ Required pre-handoff verification gates:
 - `bun run build` (`vite build`)
 - `vendor/bin/pint --test` (via Lerd `exec`)
 - `php artisan test` (via Lerd `exec`)
+
+
+## Personal AI OS documentation routing
+
+Preserve the existing instructions above. Read `docs/context/README.md` and the owning checkpoint first. Product/discovery work additionally reads `docs/context/checkpoint/personal-ai-os.md`; `docs/MASTER_PLAN.md` maps documentation responsibilities. Complete product reference: `docs/specs/personal-ai-os-v1.md` (initial mission is §42, Phase 0/1 only). Integration work uses `docs/INTEGRATIONS.md`; connector design uses `docs/ARCHITECTURE.md` and `docs/SECURITY.md`; milestone planning uses `docs/ROADMAP.md`; evidence and continuation use `docs/PROGRESS.md` and `docs/HANDOVER.md`. Do not read every document for every task. New installation/authentication, migration execution, production changes and additional spending require approval. No integration is working merely because documentation or a UI exists.

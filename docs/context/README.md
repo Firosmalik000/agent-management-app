@@ -27,5 +27,13 @@ Summary of repository-wide validation gates:
 
 ## Handoff & Branch Context
 
-Current workspace: local directory (not yet initialized as a Git repository unless `git init` is requested).
+Current workspace: existing Git repository; discovery audit verified clean initial working tree and HEAD `20a2381a19e3fa37e62aa9bcc97d54050e21a84f`. Do not initialize or replace Git.
 Both backend Laravel and frontend Inertia React blueprints are finalized and verified; ready for Agent Management domain module development once product specifications are provided.
+
+## Personal AI OS — initial mission (2026-12-07)
+
+- [Personal AI OS checkpoint](checkpoint/personal-ai-os.md) owns discovery, integration readiness and milestone boundaries.
+- [Master plan and documentation ownership](../MASTER_PLAN.md) routes requirements, architecture, security, test evidence, roadmap and handover without duplicating documents.
+- [Canonical complete user specification](../specs/personal-ai-os-v1.md) is the product reference; current mission is limited to Phase 0/1 (§42).
+- Current rerun: typecheck/build/Pint pass; 7 tests, 53 assertions. Build emits a >500 kB chunk warning. See [actual evidence](../PROGRESS.md).
+- Discovery report delivered; Hermes runtime/authentication, native skill inheritance and real provider execution remain pending. No domain implementation is authorized by discovery alone.
