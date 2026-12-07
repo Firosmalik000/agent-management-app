@@ -1,6 +1,19 @@
-import { Head, Link, usePage } from '@inertiajs/react';
-import { LogOut } from 'lucide-react';
-import type { PropsWithChildren } from 'react';
+import { Head, usePage } from '@inertiajs/react';
+import { type PropsWithChildren, useEffect } from 'react';
+import { toast } from 'sonner';
+import { AppErrorBoundary } from '@/components/app-error-boundary';
+import { AppSidebar } from '@/components/sidebar/app-sidebar';
+import { NavUser } from '@/components/sidebar/nav-user';
+import { navigationBreadcrumbs } from '@/components/sidebar/sidebar-navigation';
+import {
+    Breadcrumb,
+    BreadcrumbItem,
+    BreadcrumbList,
+    BreadcrumbPage,
+    BreadcrumbSeparator,
+} from '@/components/ui/breadcrumb';
+import { Separator } from '@/components/ui/separator';
+import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import type { SharedProps } from '@/types';
 
 interface AppLayoutProps extends PropsWithChildren {
@@ -8,54 +21,73 @@ interface AppLayoutProps extends PropsWithChildren {
 }
 
 export default function AppLayout({ title, children }: AppLayoutProps) {
-    const { name, auth } = usePage<SharedProps>().props;
+    const page = usePage<SharedProps>();
+    const { auth, flash } = page.props;
+    const pathname = page.url.split('?')[0] || '/';
+
+    useEffect(() => {
+        if (flash.success) toast.success(flash.success);
+        if (flash.error) toast.error(flash.error);
+        if (flash.status) toast.info(flash.status);
+    }, [flash.error, flash.status, flash.success]);
+
+    const currentCrumb = navigationBreadcrumbs
+        .filter(
+            (item) =>
+                pathname === item.url ||
+                (item.url !== '/' && pathname.startsWith(`${item.url}/`)),
+        )
+        .sort((left, right) => right.url.length - left.url.length)[0];
+
+    if (!auth.user) {
+        return (
+            <>
+                <Head title={title} />
+                <main className="web-content flex min-w-0 flex-1 flex-col">
+                    <AppErrorBoundary resetKey={pathname}>{children}</AppErrorBoundary>
+                </main>
+            </>
+        );
+    }
 
     return (
         <>
             <Head title={title} />
-            <div className="min-h-screen flex flex-col">
-                <header className="border-b border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900">
-                    <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4 sm:px-6">
-                        <div className="flex items-center gap-6">
-                            <Link
-                                href="/dashboard"
-                                className="text-sm font-semibold tracking-tight text-neutral-900 dark:text-neutral-100"
-                            >
-                                {name}
-                            </Link>
-                            <nav aria-label="Primary" className="flex items-center gap-4 text-sm">
-                                <Link
-                                    href="/dashboard"
-                                    className="font-medium text-neutral-700 hover:text-neutral-950 dark:text-neutral-300 dark:hover:text-white"
-                                >
-                                    Dashboard
-                                </Link>
-                            </nav>
+            <SidebarProvider>
+                <AppSidebar currentUser={auth.user} />
+                <SidebarInset>
+                    <header className="web-appbar flex min-h-14 shrink-0 flex-wrap items-center gap-2 border-b py-2">
+                        <div className="flex min-w-0 items-center gap-2 px-4">
+                            <SidebarTrigger className="-ml-1" />
+                            <Separator
+                                orientation="vertical"
+                                className="mr-2 data-[orientation=vertical]:h-4"
+                            />
+                            {currentCrumb ? (
+                                <Breadcrumb aria-label="Page breadcrumb" className="min-w-0">
+                                    <BreadcrumbList className="gap-2 text-xs">
+                                        <BreadcrumbItem className="text-muted-foreground">
+                                            {currentCrumb.section}
+                                        </BreadcrumbItem>
+                                        <BreadcrumbSeparator />
+                                        <BreadcrumbItem className="min-w-0">
+                                            <BreadcrumbPage>{currentCrumb.title}</BreadcrumbPage>
+                                        </BreadcrumbItem>
+                                    </BreadcrumbList>
+                                </Breadcrumb>
+                            ) : (
+                                <span className="text-xs font-medium text-foreground">{title}</span>
+                            )}
                         </div>
-
-                        {auth.user && (
-                            <div className="flex items-center gap-4">
-                                <span className="hidden text-sm text-neutral-600 dark:text-neutral-400 sm:inline">
-                                    {auth.user.name}
-                                </span>
-                                <Link
-                                    href="/logout"
-                                    method="post"
-                                    as="button"
-                                    className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 px-3 py-1.5 text-xs font-medium text-neutral-700 transition hover:bg-neutral-100 focus-visible:ring-2 focus-visible:ring-neutral-900/20 focus-visible:outline-none dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800"
-                                >
-                                    <LogOut className="size-3.5" aria-hidden="true" />
-                                    Log out
-                                </Link>
-                            </div>
-                        )}
-                    </div>
-                </header>
-
-                <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6">
-                    {children}
-                </main>
-            </div>
+                        <div className="ml-auto flex shrink-0 items-center justify-end gap-3 pr-4">
+                            <NavUser user={auth.user} placement="appbar" />
+                        </div>
+                    </header>
+                    <main className="web-content flex min-w-0 flex-1 flex-col">
+                        <AppErrorBoundary resetKey={pathname}>{children}</AppErrorBoundary>
+                    </main>
+                </SidebarInset>
+            </SidebarProvider>
         </>
     );
 }

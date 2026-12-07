@@ -1,7 +1,7 @@
 import { Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { FormField } from '@/components/form-field';
-import { PrimaryButton } from '@/components/primary-button';
+import { Button } from '@/components/ui/button';
 import AuthLayout from '@/layouts/auth-layout';
 
 export default function Register() {
@@ -72,16 +72,16 @@ export default function Register() {
                     error={errors.password_confirmation}
                 />
 
-                <PrimaryButton type="submit" disabled={processing}>
+                <Button type="submit" size="lg" className="w-full" disabled={processing}>
                     {processing ? 'Creating account...' : 'Create account'}
-                </PrimaryButton>
+                </Button>
             </form>
 
-            <p className="mt-6 text-center text-sm text-neutral-600 dark:text-neutral-400">
+            <p className="mt-6 text-center text-sm text-muted-foreground">
                 Already have an account?{' '}
                 <Link
                     href="/login"
-                    className="font-medium text-neutral-900 underline underline-offset-4 dark:text-neutral-100"
+                    className="font-medium text-primary underline underline-offset-4"
                 >
                     Log in
                 </Link>

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This file defines repository-wide rules for AI coding agents working on `agent-management-app` (Laravel 13 + Inertia.js v3 + React 19 + TypeScript + Tailwind CSS v4).
+This file defines repository-wide rules for AI coding agents working on `agent-management-app` (Laravel 13 + Inertia.js v3 + React 19 + TypeScript + Tailwind CSS v4 + shadcn `base-nova` / `@base-ui/react`).
 
 Goals:
 - Predictable, boring, linear implementation
@@ -48,31 +48,24 @@ Module checkpoints live under:
 docs/context/checkpoint/
 ```
 
-Each checkpoint records:
-- ownership (routes, controllers, models, tables, UI surfaces)
-- implemented current-source capability
-- intentionally unimplemented or unapproved behavior
-- approved invariants and boundaries
-- evidence level and environment
-- deployment and manual-QA status
-- unresolved owner decisions
-- immediate next action
-
 Before implementing a task, read `docs/context/README.md` and only the owning module checkpoint(s).
 
 ---
 
-## 3. Repository Structure
+## 3. Canonical Blueprint Structure
 
 ```text
 agent-management-app/
 ├── app/
-│   ├── Actions/Fortify/
+│   ├── Actions/                  # Single-purpose domain/Fortify actions (DB transactions)
 │   ├── Http/
-│   │   ├── Controllers/
-│   │   └── Middleware/HandleInertiaRequests.php
-│   ├── Models/
-│   └── Providers/
+│   │   ├── Controllers/          # Thin invokable/resource controllers returning Inertia or Redirect
+│   │   ├── Middleware/           # HandleInertiaRequests
+│   │   └── Requests/             # FormRequest validation & authorize()
+│   ├── Models/                   # Eloquent models (strict mode enabled outside production)
+│   ├── Policies/                 # Model authorization policies
+│   ├── Providers/                # AppServiceProvider, FortifyServiceProvider
+│   └── Services/                 # Multi-step domain workflows when an Action is insufficient
 ├── bootstrap/
 ├── config/
 ├── database/
@@ -88,13 +81,25 @@ agent-management-app/
 │       ├── ui-context.md
 │       └── checkpoint/
 ├── resources/
-│   ├── css/app.css
+│   ├── css/
+│   │   ├── app.css               # Tailwind v4, shadcn base-nova tokens, dark mode, Geist font
+│   │   └── web-theme.css         # Shared Web layout, table, and card surface rules
 │   ├── js/
-│   │   ├── app.tsx
+│   │   ├── app.tsx               # Inertia v3 React entrypoint + ThemeProvider + Toaster
 │   │   ├── components/
-│   │   ├── layouts/
-│   │   ├── pages/
-│   │   └── types/
+│   │   │   ├── ui/               # shadcn base-nova (@base-ui/react) primitives
+│   │   │   ├── sidebar/          # AppSidebar, NavMain, NavUser, sidebar-navigation.ts
+│   │   │   ├── app-error-boundary.tsx
+│   │   │   ├── form-field.tsx
+│   │   │   ├── page-header.tsx
+│   │   │   ├── status-badge.tsx
+│   │   │   ├── summary-card.tsx
+│   │   │   └── table-state.tsx
+│   │   ├── hooks/                # use-mobile.ts
+│   │   ├── layouts/              # app-layout.tsx, auth-layout.tsx
+│   │   ├── lib/                  # utils.ts (cn)
+│   │   ├── pages/                # Inertia page components (pages/<domain>/<view>.tsx)
+│   │   └── types/                # SharedProps, AuthUser, FlashMessages
 │   └── views/app.blade.php
 ├── routes/web.php
 └── tests/
@@ -108,6 +113,7 @@ This project runs on **Lerd** (`agent-management-app.test`, PHP 8.5 FPM containe
 
 - Run PHP/Artisan/Composer/Pint/PHPUnit commands through Lerd (`lerd` MCP `exec` tool or `lerd artisan` / `lerd php`), not host PHP.
 - Run JS/TS commands with `bun` (`bun run typecheck`, `bun run build`).
+- Add shadcn primitives via `bunx shadcn@latest add <component>` following `components.json` (`base-nova`).
 - Never run `migrate`, schema resets, or destructive database operations without explicit user instruction.
 
 Required pre-handoff verification gates:

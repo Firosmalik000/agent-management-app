@@ -2,61 +2,63 @@
 
 ## Ownership
 
-Owns the client-side build pipeline, TypeScript configuration, Tailwind CSS v4 setup, Inertia v3 React 19 entrypoint, shared layouts/components, and page components:
-- Build & TypeScript config (`package.json`, `bun.lock`, `tsconfig.json`, `vite.config.js`)
+Owns the client-side build pipeline, TypeScript configuration, `shadcn` (`base-nova`) UI design system, Tailwind CSS v4 theme contract, Inertia v3 React 19 entrypoint, sidebar/app shell, shared components, and page components:
+- Design system & build config (`package.json`, `bun.lock`, `components.json`, `tsconfig.json`, `vite.config.js`)
 - Root Blade template (`resources/views/app.blade.php`)
-- CSS & Fonts (`resources/css/app.css`)
+- CSS tokens & Web contract (`resources/css/app.css`, `resources/css/web-theme.css`)
 - Inertia React entrypoint & types (`resources/js/app.tsx`, `resources/js/types/index.ts`)
-- Shared UI primitives & layouts (`resources/js/components/*`, `resources/js/layouts/*`)
-- Inertia pages (`resources/js/pages/welcome.tsx`, `resources/js/pages/dashboard.tsx`, `resources/js/pages/auth/*`)
+- Utilities & hooks (`resources/js/lib/utils.ts`, `resources/js/hooks/use-mobile.ts`)
+- UI primitives (`resources/js/components/ui/*`)
+- Shared composites & sidebar (`resources/js/components/sidebar/*`, `app-error-boundary.tsx`, `form-field.tsx`, `page-header.tsx`, `status-badge.tsx`, `summary-card.tsx`, `table-state.tsx`)
+- Layouts & pages (`resources/js/layouts/*`, `resources/js/pages/welcome.tsx`, `resources/js/pages/dashboard.tsx`, `resources/js/pages/auth/*`)
 
 ## Implemented current-source capability
 
 ### Current working-tree reconciliation — 2026-12-07
 
-- Standardized on `bun` (`bun.lock`) by removing duplicate `package-lock.json` and stale `public/hot`.
-- Added `typecheck` script (`tsc --noEmit`) to `package.json` and created strict `tsconfig.json` with `@/*` path alias.
-- Updated `vite.config.js` with `@vitejs/plugin-react`, `@tailwindcss/vite`, `@` alias, and `resources/js/app.tsx` input.
-- Created `resources/views/app.blade.php` with `@fonts`, `@viteReactRefresh`, `@vite(['resources/css/app.css', 'resources/js/app.tsx'])`, and `@inertiaHead` / `@inertia`.
-- Removed obsolete `resources/js/app.js` and `resources/views/welcome.blade.php`.
-- Created typed `resources/js/app.tsx` using Inertia v3 `createInertiaApp` and `resolvePageComponent` targeting `./pages/**/*.tsx`.
-- Added `resources/js/types/index.ts`, `FormField`, `PrimaryButton`, `AuthLayout`, `AppLayout`, `welcome`, `dashboard`, and 6 Fortify auth pages (`login`, `register`, `forgot-password`, `reset-password`, `confirm-password`, `two-factor-challenge`).
+- Aligned frontend architecture with the `benson-mitra-sejati-app/apps/web` blueprint using `shadcn` `base-nova` + `@base-ui/react` + `@fontsource-variable/geist` + `sonner` + `next-themes`.
+- Added `components.json`, `resources/css/app.css` semantic light/dark CSS variables, `resources/css/web-theme.css`, `resources/js/lib/utils.ts` (`cn`), and `resources/js/hooks/use-mobile.ts`.
+- Added core UI primitives under `resources/js/components/ui/` (`avatar`, `badge`, `breadcrumb`, `button`, `card`, `collapsible`, `dropdown-menu`, `field`, `input`, `label`, `popover`, `separator`, `sheet`, `sidebar`, `skeleton`, `sonner`, `table`, `tooltip`).
+- Added shared blueprint components (`AppErrorBoundary`, `PageHeader`, `StatusBadge`, `SummaryCard`, `TableState`, `FormField`) and Inertia-native sidebar navigation (`AppSidebar`, `NavMain`, `NavUser`, `sidebar-navigation.ts`).
+- Upgraded `resources/js/app.tsx` (`ThemeProvider` + `TooltipProvider` + `Toaster`), `AppLayout` (collapsible sidebar + `.web-appbar` + breadcrumb + flash-to-toast sync + error boundary), `AuthLayout`, `welcome`, `dashboard`, and all 6 Fortify auth pages.
 
 ### Operational capabilities
 
 - **Type-Safe Inertia React v3**: Strict TypeScript (`strict: true`) with typed `SharedProps`, `AuthUser`, and `FlashMessages`.
-- **Reusable Accessible Forms**: `FormField` provides paired `<label>`, `aria-invalid`, `aria-describedby`, keyboard focus rings, and inline server validation error display.
-- **Bundled Assets**: Vite builds split page chunks, Tailwind CSS v4 (`59.35 kB`), and `Instrument Sans` fonts cleanly to `public/build/`.
+- **Blueprint UI Design System**: `shadcn` `base-nova` tokens, Geist Variable font, dark/light theme toggling, collapsible sidebar navigation, and toast notifications.
+- **Resilient Rendering**: `AppErrorBoundary` catches runtime/stale-chunk failures with guarded reload recovery.
+- **Bundled Assets**: Vite builds split page chunks, CSS (`126.95 kB`), and `Geist Variable` fonts cleanly to `public/build/`.
 
 ## Intentionally unimplemented or unapproved behavior
 
 - Server-Side Rendering (`ssr.tsx`) is not configured yet (client-side rendering only; `config/inertia.php` safely skips SSR when `bootstrap/ssr/ssr.mjs` is absent).
 - Authenticated profile/2FA/Passkey management UI pages are not implemented yet.
-- Frontend component test runner (Vitest / Playwright) is not installed yet.
+- Frontend component test runner (Vitest / Happy-DOM) is not installed yet.
 
 ## Approved invariants and boundaries
 
 - All Inertia page components must live under `resources/js/pages/` with `.tsx` extensions matching `config/inertia.php` and `resources/js/app.tsx`.
+- UI primitives must come from `resources/js/components/ui/` following `components.json` (`base-nova` / `@base-ui/react`); avoid duplicate ad-hoc button/input primitives.
 - Use `bun` as the sole JS package manager (`bun.lock`); do not reintroduce `package-lock.json`.
 - Keep server state in Inertia page/shared props; derive UI values during render rather than synchronizing props into `useState` via `useEffect`.
-- Internal navigation must use Inertia `<Link>` or `router`; mutations must use `useForm` / `<Form>` so CSRF and validation errors remain coherent.
+- Internal navigation must use Inertia `<Link>` or `router`; mutations must use `useForm` / `<Form>`.
 
 ## Evidence level and environment
 
-- Runtime and environment: Bun 1.4.4, Vite 8.4.1, TypeScript `^7.0.2`, React 19.3.1, `@inertiajs/react` 3.11.0, Tailwind CSS 4.
+- Runtime and environment: Bun 1.4.4, Vite 8.4.1, TypeScript `^7.0.2`, React 19.3.1, `@inertiajs/react` 3.11.0, `@base-ui/react` 1.9.0, `shadcn` 4.24.1, Tailwind CSS 4.
 - Typecheck (`bun run typecheck`): passed (0 errors).
-- Production build (`bun run build`): passed (`vite build` exit 0, `2789 modules transformed`, built in `661ms`).
+- Production build (`bun run build`): passed (`vite build` exit 0, `3218 modules transformed`, built in `1.09s`).
 
 ## Deployment and manual-QA status
 
 - Local Vite production assets compiled to `public/build/`.
-- Manual browser visual/interaction QA (responsive viewports, form submission, dark mode) has not been executed yet.
+- Manual browser visual/interaction QA (sidebar collapse, dark mode toggle, responsive viewports, form submission) has not been executed yet.
 
 ## Unresolved owner decisions
 
 - Whether Inertia SSR should be enabled for production builds or remain CSR-only.
-- Whether a UI component kit (e.g., shadcn/ui primitives) or Playwright E2E suite should be added in the starter phase.
+- Whether Vitest + Happy-DOM (as in the `apps/web` blueprint) or Playwright E2E should be added for UI component tests.
 
 ## Immediate next action
 
-- Run a manual browser verification on `https://agent-management-app.test` (or start Lerd `vite` worker for HMR) to visually verify login, registration, and dashboard flows.
+- Verify the upgraded `welcome`, `login`, `register`, and `dashboard` sidebar layout visually in a browser at `https://agent-management-app.test`.

@@ -1,7 +1,7 @@
 import { Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { FormField } from '@/components/form-field';
-import { PrimaryButton } from '@/components/primary-button';
+import { Button } from '@/components/ui/button';
 import AuthLayout from '@/layouts/auth-layout';
 
 interface LoginProps {
@@ -50,51 +50,48 @@ export default function Login({ canResetPassword, canRegister, status }: LoginPr
                     placeholder="email@example.com"
                 />
 
-                <div className="space-y-1.5">
-                    <div className="flex items-center justify-between">
-                        <span className="sr-only">Password actions</span>
-                        {canResetPassword && (
+                <FormField
+                    id="password"
+                    label="Password"
+                    type="password"
+                    autoComplete="current-password"
+                    required
+                    value={data.password}
+                    onChange={(e) => setData('password', e.target.value)}
+                    error={errors.password}
+                    labelAction={
+                        canResetPassword ? (
                             <Link
                                 href="/forgot-password"
-                                className="ml-auto text-xs font-medium text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-200"
+                                className="text-xs font-medium text-primary hover:underline"
                             >
                                 Forgot password?
                             </Link>
-                        )}
-                    </div>
-                    <FormField
-                        id="password"
-                        label="Password"
-                        type="password"
-                        autoComplete="current-password"
-                        required
-                        value={data.password}
-                        onChange={(e) => setData('password', e.target.value)}
-                        error={errors.password}
-                    />
-                </div>
+                        ) : undefined
+                    }
+                />
 
-                <label className="flex items-center gap-2 text-sm text-neutral-700 dark:text-neutral-300">
+                <label className="flex items-center gap-2 text-sm text-foreground">
                     <input
                         type="checkbox"
                         checked={data.remember}
                         onChange={(e) => setData('remember', e.target.checked)}
-                        className="size-4 rounded border-neutral-300 text-neutral-900 focus:ring-neutral-900 dark:border-neutral-700 dark:bg-neutral-900"
+                        className="size-4 rounded border-input accent-primary"
                     />
                     Remember me
                 </label>
 
-                <PrimaryButton type="submit" disabled={processing}>
+                <Button type="submit" size="lg" className="w-full" disabled={processing}>
                     {processing ? 'Signing in...' : 'Log in'}
-                </PrimaryButton>
+                </Button>
             </form>
 
             {canRegister && (
-                <p className="mt-6 text-center text-sm text-neutral-600 dark:text-neutral-400">
+                <p className="mt-6 text-center text-sm text-muted-foreground">
                     Don&apos;t have an account?{' '}
                     <Link
                         href="/register"
-                        className="font-medium text-neutral-900 underline underline-offset-4 dark:text-neutral-100"
+                        className="font-medium text-primary underline underline-offset-4"
                     >
                         Sign up
                     </Link>

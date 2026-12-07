@@ -1,7 +1,7 @@
 import { useForm } from '@inertiajs/react';
 import { type FormEvent, useState } from 'react';
 import { FormField } from '@/components/form-field';
-import { PrimaryButton } from '@/components/primary-button';
+import { Button } from '@/components/ui/button';
 import AuthLayout from '@/layouts/auth-layout';
 
 export default function TwoFactorChallenge() {
@@ -59,16 +59,16 @@ export default function TwoFactorChallenge() {
                     />
                 )}
 
-                <PrimaryButton type="submit" disabled={processing}>
+                <Button type="submit" size="lg" className="w-full" disabled={processing}>
                     {processing ? 'Verifying...' : 'Continue'}
-                </PrimaryButton>
+                </Button>
             </form>
 
             <div className="mt-4 text-center">
                 <button
                     type="button"
                     onClick={toggleMode}
-                    className="text-sm font-medium text-neutral-600 underline underline-offset-4 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-200"
+                    className="text-sm font-medium text-primary underline underline-offset-4"
                 >
                     {useRecoveryCode ? 'Use an authentication code' : 'Use a recovery code'}
                 </button>

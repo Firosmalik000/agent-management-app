@@ -1,0 +1,99 @@
+/* Shared Web visual contract matching the workspace blueprint. */
+.web-appbar {
+    background: var(--card);
+}
+
+main.web-content {
+    padding: var(--page-padding);
+    gap: var(--page-gap);
+}
+
+main.web-content > :is(div, section) {
+    min-width: 0;
+    gap: var(--page-gap);
+}
+
+main.web-content h1 {
+    font-size: var(--page-title-size);
+    line-height: 1.25;
+    font-weight: 600;
+    letter-spacing: -0.035em;
+}
+
+main.web-content
+    :is(
+        input:not([type='checkbox']):not([type='radio']),
+        select,
+        [data-slot='select-trigger']
+    ) {
+    min-height: var(--control-height);
+    font-size: var(--control-font-size);
+}
+
+main.web-content
+    :is(
+        input:not([type='checkbox']):not([type='radio']),
+        select,
+        [data-slot='select-trigger']
+    ):not(:disabled):not([data-disabled]) {
+    background-color: var(--card);
+}
+
+main.web-content [data-slot='button'] {
+    font-size: var(--control-font-size);
+}
+
+main.web-content :is(table th, table td) {
+    font-size: var(--table-font-size);
+    line-height: 1.5;
+}
+
+main.web-content table th {
+    background: var(--muted);
+    color: var(--muted-foreground);
+    font-weight: 500;
+}
+
+main.web-content table tbody tr:hover {
+    background-color: color-mix(in srgb, var(--accent) 35%, var(--card));
+}
+
+main.web-content
+    :is(section, div)[class*='border'][class*='rounded']:has(
+        > table,
+        > [data-slot='table-container']
+    ) {
+    background-color: var(--card);
+}
+
+main.web-content [role='tab'][aria-selected='true'],
+[data-slot='tabs-trigger'][data-active] {
+    border-color: color-mix(in srgb, var(--primary) 25%, var(--border));
+    background: var(--accent);
+    color: var(--accent-foreground);
+}
+
+[data-slot='tabs-trigger']::after {
+    background: var(--primary);
+}
+
+main.web-content [data-slot='summary-card'] {
+    background: var(--card);
+    border-radius: var(--radius-xl);
+    --card-spacing: var(--panel-padding);
+}
+
+main.web-content [data-slot='summary-value'] {
+    color: var(--foreground);
+}
+
+main.web-content a:not([data-slot='button']):not([role='tab']) {
+    color: var(--primary);
+}
+
+@media (max-width: 639px) {
+    main.web-content {
+        --page-padding: 1rem;
+        --page-gap: 1rem;
+    }
+}

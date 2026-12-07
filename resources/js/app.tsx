@@ -1,7 +1,10 @@
 import { createInertiaApp, type ResolvedComponent } from '@inertiajs/react';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
+import { ThemeProvider } from 'next-themes';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { Toaster } from '@/components/ui/sonner';
+import { TooltipProvider } from '@/components/ui/tooltip';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
@@ -15,11 +18,16 @@ createInertiaApp({
     setup({ el, App, props }) {
         createRoot(el).render(
             <StrictMode>
-                <App {...props} />
+                <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+                    <TooltipProvider>
+                        <App {...props} />
+                        <Toaster position="top-right" richColors />
+                    </TooltipProvider>
+                </ThemeProvider>
             </StrictMode>,
         );
     },
     progress: {
-        color: '#171717',
+        color: '#315bb5',
     },
 });

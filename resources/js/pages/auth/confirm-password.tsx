@@ -1,7 +1,7 @@
 import { useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { FormField } from '@/components/form-field';
-import { PrimaryButton } from '@/components/primary-button';
+import { Button } from '@/components/ui/button';
 import AuthLayout from '@/layouts/auth-layout';
 
 export default function ConfirmPassword() {
@@ -35,9 +35,9 @@ export default function ConfirmPassword() {
                     error={errors.password}
                 />
 
-                <PrimaryButton type="submit" disabled={processing}>
+                <Button type="submit" size="lg" className="w-full" disabled={processing}>
                     {processing ? 'Confirming...' : 'Confirm password'}
-                </PrimaryButton>
+                </Button>
             </form>
         </AuthLayout>
     );

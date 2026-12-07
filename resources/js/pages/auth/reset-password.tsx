@@ -1,7 +1,7 @@
 import { useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { FormField } from '@/components/form-field';
-import { PrimaryButton } from '@/components/primary-button';
+import { Button } from '@/components/ui/button';
 import AuthLayout from '@/layouts/auth-layout';
 
 interface ResetPasswordProps {
@@ -65,9 +65,9 @@ export default function ResetPassword({ token, email }: ResetPasswordProps) {
                     error={errors.password_confirmation}
                 />
 
-                <PrimaryButton type="submit" disabled={processing}>
+                <Button type="submit" size="lg" className="w-full" disabled={processing}>
                     {processing ? 'Resetting...' : 'Reset password'}
-                </PrimaryButton>
+                </Button>
             </form>
         </AuthLayout>
     );
