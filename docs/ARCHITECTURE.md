@@ -33,3 +33,11 @@ Existing `context/ui-context.md`, frontend checkpoint, and shadcn base-nova comp
 Accepted: preserve foundation; no new paid access; native credentials stay local; documentation consolidation avoids duplicate SSOT; one agent and deterministic tools for this audit.
 
 Deferred: device auth mechanism, task lease durations, artifact size/retention limits, deployment PHP target, supported Hermes release, Windows packaging. Resolve with evidence before coding relevant contracts.
+
+## Verified Hermes lifecycle constraint
+
+Current installed CLI routes runs through a gateway. Stopping the client is not stopping execution. Cancellation RPC is generation-fenced and can reject a queued-to-running race with stale_generation. Reconcile the original admission/session and refresh its execution identity before any cancel retry; never resubmit the task to recover a lost response. Scoped stop/restart preserves completed session history locally. Active interruption/recovery remains unverified.
+
+## Phase 2A decision
+
+Use a minimal internal hashed device-token foundation without a new authentication dependency. It is not a replacement for approved enrollment/HTTP authorization: those boundaries must be implemented before exposure. Claims serialize by owner row and task lock; expiry never auto-reissues execution. Live schema remains unchanged until migration execution is explicitly approved.

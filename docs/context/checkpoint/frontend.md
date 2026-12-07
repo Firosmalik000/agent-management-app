@@ -62,3 +62,7 @@ Owns the client-side build pipeline, TypeScript configuration, `shadcn` (`base-n
 ## Immediate next action
 
 - Verify the upgraded `welcome`, `login`, `register`, and `dashboard` sidebar layout visually in a browser at `https://agent-management-app.test`.
+
+## Latest original-admission recovery
+
+Original Hermes task recovered without new prompt: PHASE3_LINUX_POC_OK from original session. Root cause inherited 128KiB file-size limit confirmed; adapter limit removed, official scoped gateway restart allowed original admission to finish. One-off operator reconciliation saved response on original hub task. Owner-only /tasks/{uuid} result page implemented; automated owner/guest/cross-owner test passes. 30 Laravel tests/353 assertions; Python17 pass/1 Windows skip; app gates pass. Browser visual/login verification not performed; full Phase3 acceptance remains pending automatic recovery/web-origin flow/cancellation. Windows deferred separately. See latest PROGRESS.

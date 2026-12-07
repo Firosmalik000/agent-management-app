@@ -37,3 +37,37 @@ Both backend Laravel and frontend Inertia React blueprints are finalized and ver
 - [Canonical complete user specification](../specs/personal-ai-os-v1.md) is the product reference; current mission is limited to Phase 0/1 (§42).
 - Current rerun: typecheck/build/Pint pass; 7 tests, 53 assertions. Build emits a >500 kB chunk warning. See [actual evidence](../PROGRESS.md).
 - Discovery report delivered; Hermes runtime/authentication, native skill inheritance and real provider execution remain pending. No domain implementation is authorized by discovery alone.
+
+### Hermes validation follow-up
+
+Installation scope approved. Isolated v0.23.6 CLI is partly verified, full installer failed at Node products; no real inference or provider authentication yet. Latest [progress evidence](../PROGRESS.md) and [checkpoint](checkpoint/personal-ai-os.md) supersede the earlier not-installed observation. App verification gates passed again.
+
+Hermes product-stage recovery: dependency helper and official products stage now exit 0; TUI/web builds and launcher publication succeeded. OAuth owner approval and real inference remain pending. Latest progress/checkpoint supersede the earlier failed-install status.
+
+### Current accepted milestone
+
+P0 restricted local inference passed: Hermes + isolated OAuth + explicit openai-codex/gpt-6-sol returns real output, zero tools configured, no tool events; runtime usage recorded. Current checkpoint/handover supersede historical pending-auth/inference entries above. Next: cancellation/timeout/recovery and gateway lifecycle validation. No Phase 2 or full web PoC yet.
+
+### Phase 2A foundation
+
+Internal schema/service added and tested (11 tests/67 assertions); migration file NOT applied to MySQL. HTTP device API and connector remain pending. Hermes execution is a separate gate, not a prerequisite to all foundation work. See current checkpoint and latest PROGRESS entry.
+
+Phase 2B owner-managed enrollment/device API tested: 16 tests/123 assertions; no MySQL migration applied. Live route acceptance/profile remains pending schema approval; manual provisioning is distinct from future pairing-code onboarding.
+
+Phase 2C pairing/exchange implemented and tested (19 tests/146 assertions). Code once-only/5-minute expiry; migration unapplied; live MySQL concurrency acceptance pending. Next slice: task/event/completion/checkpoint API; real Hermes execution remains gated separately.
+
+Phase 2D API delivery implemented/tested (22 tests, 201 assertions): claim, event, checkpoint and completion with lease/fencing/idempotency. Migration unapplied; live MySQL/concurrency not accepted. Next: read/reconciliation contract and connector foundation, not Hermes execution.
+
+Phase 2E read/reconciliation API tested (25 tests/287 assertions): scoped immutable recovery snapshot by claim UUID. No migration run. Next connector offline-outbox foundation; live MySQL profiling and real Hermes execution remain unaccepted separate gates.
+
+Current phase: Phase 2 in progress. Connector library added with 5 Python tests; app gates remain 25 tests/287 assertions. No live migration or Hermes execution integration. See checkpoint for remaining phase acceptance.
+
+Connector POSIX onboarding/protected storage/monitor runtime/local capability discovery tested (10 Python tests); 25 Laravel tests/287 assertions remain passing. No task execution. Windows secure credential backend and hub capability sync/E2E still pending; do not mark all Phase 2 accepted. No migrations run.
+
+Capability sync implemented/tested (28 Laravel tests/330 assertions, 10 Python tests). Phase 2→3 readiness audit in latest PROGRESS: real MySQL/HTTPS validation blocked by unapplied migrations, Windows secure backend and execution/lifecycle permission contract still pending. No phase advancement justified yet; no migrations run.
+
+Local migration restriction superseded by explicit user approval: snapshot taken, pending migration applied; all 9 Ran. MySQL transactional service roundtrip passed. Owner task API/terminal release/permission boundary added. 29 Laravel tests/338 assertions +12 Python tests pass. Remaining Phase 2 acceptance: Windows secure backend/device, concurrent MySQL, real HTTPS connector-hub validation. Hermes not connected.
+
+Phase 2 Linux integration acceptance now verified: two-worker MySQL claim/exchange contention and real HTTPS connector-hub roundtrip passed; fixtures cleaned. Windows backend code exists but native test skipped on Linux (Python 13 pass/1 skip); actual Windows runtime/vault/state ACL remains the cross-platform blocker. No Phase 3 advancement.
+
+Owner separated Windows verification gate; Phase 3 Linux experiments authorized. Opt-in adapter implemented, real run timed out (unknown outcome, checkpoint retained), NOT PoC acceptance. Windows remains unverified; continuation at docs/WINDOWS_HANDOVER.md. Next diagnose original admission/recovery, not duplicate execution.

@@ -1,13 +1,13 @@
 # Roadmap, Prioritized Backlog and PoC
 
-Only Phase 0/1 discovery is authorized by the current mission. Later work below is planned, NOT implemented.
+Phase 2 foundation explicitly authorized; migration files allowed, runtime migration execution prohibited. Hermes execution remains a separate gate.
 
-## P0 — close integration discovery gaps (next recommended milestone)
+## P0 — close integration discovery gaps
 
-1. Approve a dedicated local Hermes installation/profile. Download official installer for inspection first, pin a release, inspect dependency/permission impact, then install without overwriting existing configs. New installation/authentication requires approval under spec §17.
+1. **Completed: isolated Hermes installation and products build.** Approve a dedicated local Hermes installation/profile. Download official installer for inspection first, pin a release, inspect dependency/permission impact, then install without overwriting existing configs. New installation/authentication requires approval under spec §17.
 2. Locate native Antigravity master skills through its documented settings/CLI, not a recursive home scan. Inspect metadata/dependencies only; preserve originals.
-3. Validate the permitted existing-subscription authentication route. Owner performs any new login. No API key fallback, credential-store copy or account rotation.
-4. One minimal no-file-write prompt, restricted toolset, one model, hard timeout. Record exact Hermes/CLI versions, final response, event schema, errors and real available usage. Test cancellation and restart semantics separately. Do not call this full web PoC.
+3. **Browser OAuth verified; device-code login blocked by workspace policy.** Validate the permitted existing-subscription authentication route. Owner performs any new login. No API key fallback, credential-store copy or account rotation.
+4. **Restricted prompt accepted:** openai-codex/gpt-6-sol, zero tools, exit 0, real response and usage recorded. **Next:** bounded cancellation, timeout/recovery and gateway lifecycle validation. One minimal no-file-write prompt, restricted toolset, one model, hard timeout. Record exact Hermes/CLI versions, final response, event schema, errors and real available usage. Test cancellation and restart semantics separately. Do not call this full web PoC.
 5. Verify Codex and agy delegation separately, including proof a harmless native skill actually loads. Record unsupported operations instead of wrappers around assumptions.
 6. Obtain non-secret HostData plan facts: web+CLI PHP versions and extensions, memory/execution/upload limits, MySQL version, cron frequency/commands, SSH/Composer availability, document-root control, storage/inode/backup limits, outbound HTTPS and symlink support. Compare installed Composer platform constraints, not just composer.json. Do not downgrade Laravel silently.
 
@@ -26,3 +26,33 @@ Stop expansion until this PoC passes. If a real integration fails, document the 
 ## Later ordered milestones
 
 Phase 4 unified workspace → 5 resources → 6 memory/sync → 7 skills/routing → 8 controlled automation/learning → 9 universal integrations → 10 production/security/recovery/UAT. Canonical specification §34 owns complete requirements. Each milestone requires its own bounded acceptance report. Cross-device acceptance awaits an available Windows device; deployment and any extra expense require approval.
+
+### Current lifecycle acceptance
+
+Scoped stop/restart and completed-session continuation passed. Cancellation raced execution_generation and failed closed; original request completed and was reconciled without duplicate submission. Next prioritized scope is a tested cancellation reconciliation harness plus acknowledged real cancellation. OS timeout is client detachment, not cancellation. No Phase 2 expansion.
+
+## Phase 2 prioritized remaining backlog
+
+Phase 2A internal schema/service accepted (see PROGRESS); migration unapplied. Next: owner-approved enrollment and versioned authenticated device API; validation/authorization/rate-limit tests. Then completion/checkpoint contract and Python connector/outbox. Test MySQL concurrency only with separately approved isolated test database. Cancellation and provider integration do not block internal foundation but block real execution acceptance.
+
+Phase 2B accepted at automated-test level: owner session/password-confirmed manual device provisioning, revocation, stateless bearer heartbeat, validation/authorization/throttling. Live schema unchanged. Next: single-use expiring pairing/exchange for connector onboarding, then task/completion/checkpoint API. Actual migration execution is still prohibited without explicit approval; real Hermes execution gate remains separate.
+
+Phase 2C pairing/exchange implemented and tested (19 tests/146 assertions). Code once-only/5-minute expiry; migration unapplied; live MySQL concurrency acceptance pending. Next slice: task/event/completion/checkpoint API; real Hermes execution remains gated separately.
+
+Phase 2D API delivery implemented/tested (22 tests, 201 assertions): claim, event, checkpoint and completion with lease/fencing/idempotency. Migration unapplied; live MySQL/concurrency not accepted. Next: read/reconciliation contract and connector foundation, not Hermes execution.
+
+Phase 2E read/reconciliation API tested (25 tests/287 assertions): scoped immutable recovery snapshot by claim UUID. No migration run. Next connector offline-outbox foundation; live MySQL profiling and real Hermes execution remain unaccepted separate gates.
+
+## Current phase-level execution boundary
+
+Continue Phase 2 until accepted; do not advance by merely adding numbered submilestones. Connector transport/recovery/outbox library now tested (5 Python tests). Remaining: secure onboarding/credential storage, runtime/capability scheduler, terminal-claim release policy, owner task submission, local permission contract and real isolated MySQL/hub integration. Migration execution still requires explicit approval. Phase 3 Hermes not started.
+
+Connector POSIX onboarding/protected storage/monitor runtime/local capability discovery tested (10 Python tests); 25 Laravel tests/287 assertions remain passing. No task execution. Windows secure credential backend and hub capability sync/E2E still pending; do not mark all Phase 2 accepted. No migrations run.
+
+Capability sync implemented/tested (28 Laravel tests/330 assertions, 10 Python tests). Phase 2→3 readiness audit in latest PROGRESS: real MySQL/HTTPS validation blocked by unapplied migrations, Windows secure backend and execution/lifecycle permission contract still pending. No phase advancement justified yet; no migrations run.
+
+Local migration restriction superseded by explicit user approval: snapshot taken, pending migration applied; all 9 Ran. MySQL transactional service roundtrip passed. Owner task API/terminal release/permission boundary added. 29 Laravel tests/338 assertions +12 Python tests pass. Remaining Phase 2 acceptance: Windows secure backend/device, concurrent MySQL, real HTTPS connector-hub validation. Hermes not connected.
+
+Phase 2 Linux integration acceptance now verified: two-worker MySQL claim/exchange contention and real HTTPS connector-hub roundtrip passed; fixtures cleaned. Windows backend code exists but native test skipped on Linux (Python 13 pass/1 skip); actual Windows runtime/vault/state ACL remains the cross-platform blocker. No Phase 3 advancement.
+
+Owner separated Windows verification gate; Phase 3 Linux experiments authorized. Opt-in adapter implemented, real run timed out (unknown outcome, checkpoint retained), NOT PoC acceptance. Windows remains unverified; continuation at docs/WINDOWS_HANDOVER.md. Next diagnose original admission/recovery, not duplicate execution.

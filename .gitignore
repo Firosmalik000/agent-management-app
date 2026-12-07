@@ -25,3 +25,7 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Local connector runtime state (never commit device credentials or caches)
+/connector/.state/
+__pycache__/
