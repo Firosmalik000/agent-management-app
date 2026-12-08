@@ -1,5 +1,20 @@
 # Database Checkpoint
 
+## Phase4R / resource foundation — 2026-12-08
+
+Owner-approved local resource registry migration applied after snapshot `pre-phase5a-resources-20261208-20261208-050303`;15 migrations Ran. Provider/account/model metadata, default preference and nullable conversation model FK; no raw credential columns/reset/production change. Owner locks, scoped joins, unique identities, server-only adapter identity; unsupported rows never imply execution.60 Laravel/703 assertions pass.
+
+
+## Phase4D–4H continuation — 2026-12-08
+
+Execution activity, projects, private file metadata and execution setting migrations present; all14 local migrations observed Ran. Project/file/settings applied after owner-authorized snapshots. Nullable additions/defaults preserve older records; no reset/backfill/production mutation. Laravel50 tests/569 assertions pass. Snapshot names and rollout evidence in Personal AI OS checkpoint.
+
+
+## Phase 4A local migration — 2026-12-08
+
+Owner approved snapshot + local-only migration. Snapshot `pre-phase4a-local-20261208-20261208-033739`; `2026_12_08_120000_create_ai_conversations` applied. Adds owner-indexed conversations, sequenced messages with unique task/role mapping, nullable conversation/session task columns; widens result to MEDIUMTEXT. No old-task backfill/reset. Down removes new tables/columns but preserves widened result type; do not down after real conversation use without backup/review. SQLite tests and rolled-back MySQL long-Unicode transactional probe pass. See Personal AI OS checkpoint for full evidence.
+
+
 ## Local user seeder — 2026-12-08
 
 UserSeeder now creates an explicitly configured local login user; DatabaseSeeder delegates to it instead of creating test@example.com with the factory password. Config: `SEED_USER_NAME` (default Local Owner), required `SEED_USER_EMAIL`, required `SEED_USER_PASSWORD` (12–128 characters). Set these only in the local untracked environment; never commit a real password. Run `lerd artisan db:seed --class=UserSeeder` from the project once configured (clear cached config with `lerd artisan config:clear` if needed). Remove the seed password from local configuration after use. Seeder permits local/testing only, never verifies email or grants privileges, and preserves an existing matching user's name/password/security fields. It is NOT a password reset command.

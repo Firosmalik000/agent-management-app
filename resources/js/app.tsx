@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+const appName = 'Personal AI OS';
 
 createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
@@ -18,7 +18,8 @@ createInertiaApp({
     setup({ el, App, props }) {
         createRoot(el).render(
             <StrictMode>
-                <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+                {/* CSR-only: next-themes applies theme via effects; keep its SSR bootstrap inert. */}
+                <ThemeProvider attribute="class" defaultTheme="system" enableSystem scriptProps={{ type: 'text/plain' }}>
                     <TooltipProvider>
                         <App {...props} />
                         <Toaster position="top-right" richColors />

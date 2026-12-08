@@ -97,3 +97,65 @@ main.web-content a:not([data-slot='button']):not([role='tab']) {
         --page-gap: 1rem;
     }
 }
+
+/* Chat content uses the workspace's semantic palette, including code tokens. */
+.chat-markdown :is(p, ul, ol, blockquote) { margin-block: 0.75rem; }
+.chat-markdown :is(h1, h2, h3, h4) { margin-block: 1.25rem 0.5rem; font-weight: 600; }
+.chat-markdown ul { list-style: disc; padding-inline-start: 1.5rem; }
+.chat-markdown ol { list-style: decimal; padding-inline-start: 1.5rem; }
+.chat-markdown blockquote { border-inline-start: 2px solid var(--border); padding-inline-start: 1rem; color: var(--muted-foreground); }
+.chat-markdown a { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
+.chat-markdown :not(pre) > code { background: var(--muted); border-radius: 0.25rem; padding: 0.125rem 0.25rem; font-size: 0.875em; }
+.chat-markdown pre code { white-space: pre; overflow-wrap: normal; }
+.chat-markdown .hljs-comment { color: var(--muted-foreground); }
+.chat-markdown :is(.hljs-keyword, .hljs-built_in, .hljs-title) { color: var(--primary); }
+.chat-markdown :is(.hljs-string, .hljs-number, .hljs-literal, .hljs-attr) { color: var(--foreground); font-weight: 500; }
+
+/* Personal AI OS product shell: restrained navigation, focused work surface. */
+.product-header { background: var(--background); }
+.workspace-select { display: block; width: 100%; min-width: 0; margin-top: .375rem; border: 1px solid var(--input); border-radius: .5rem; background: var(--background); padding: .5rem .625rem; font-size: .8125rem; color: var(--foreground); }
+main.web-content:has(> .chat-workspace) { padding: 0; gap: 0; }
+main.web-content > section.chat-workspace { display: flex; flex-direction: column; height: calc(100dvh - 3.25rem); gap: 0; min-height: 0; overflow: hidden; }
+.chat-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.chat-thread { width: 100%; max-width: 49rem; margin-inline: auto; padding: 2rem 1.5rem 1.5rem; }
+.chat-workspace.is-empty .chat-thread { padding-bottom: 1rem; }
+.chat-empty { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 2rem 0; }
+main.web-content .chat-empty h1 { font-size: clamp(1.75rem, 3vw, 2.5rem); font-weight: 500; line-height: 1.2; letter-spacing: -.045em; }
+.chat-empty p { margin-top: 1rem; color: var(--muted-foreground); font-size: .9375rem; }
+.chat-message { min-width: 0; }
+.chat-message.is-user { width: fit-content; max-width: 88%; margin-left: auto; background: var(--muted); border-radius: 1.25rem 1.25rem .375rem 1.25rem; padding: .75rem 1rem; }
+.chat-message.is-assistant { padding: .25rem 0; }
+.chat-compose-area { width: 100%; max-width: 49rem; margin-inline: auto; padding: .75rem 1.5rem 1rem; }
+.chat-composer { background: var(--card); border: 1px solid var(--border); border-radius: 1.25rem; padding: .75rem; box-shadow: 0 2px 12px color-mix(in srgb, var(--foreground) 3%, transparent); }
+.chat-composer:focus-within { border-color: var(--ring); }
+.chat-composer textarea { display: block; width: 100%; min-height: 4rem; max-height: 12.5rem; resize: none; border: 0; background: transparent; padding: .375rem; font-size: .9375rem; line-height: 1.6; outline: none; }
+.chat-composer textarea:disabled { background: transparent; }
+.chat-footnote { display: flex; justify-content: space-between; gap: 1rem; padding: .75rem .25rem 0; color: var(--muted-foreground); font-size: .6875rem; }
+main.web-content .chat-footnote a { color: inherit; }
+@media (max-width: 639px) {
+ .chat-thread { padding: 1.25rem 1rem; }
+ .chat-compose-area { padding: .5rem .75rem max(.75rem, env(safe-area-inset-bottom)); }
+ .chat-message.is-user { max-width: 94%; }
+ .chat-empty { padding-block: 1.5rem; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+/* Empty state is one composition: introduction and composer stay together. */
+main.web-content > section.chat-workspace.is-empty { justify-content: center; padding-bottom: 8vh; }
+.chat-workspace.is-empty .chat-scroll { flex: 0 0 auto; overflow: visible; }
+.chat-workspace.is-empty .chat-compose-area { margin-bottom: 0; }
+.chat-workspace.is-empty .chat-thread { padding-top: 0; }
+
+.resource-workspace { width: 100%; max-width: 68rem; margin: 1rem auto; display: flex; flex-direction: column; gap: 1.75rem; }
+main.web-content .resource-workspace h1 { font-size: 1.75rem; font-weight: 500; letter-spacing: -.04em; }
+.resource-tabs { display: flex; gap: 1.75rem; border-bottom: 1px solid var(--border); }
+.resource-tabs a { padding-block: .75rem; font-size: .875rem; color: var(--muted-foreground); border-bottom: 2px solid transparent; }
+.resource-tabs a.is-active { color: var(--foreground); border-color: var(--primary); }
+.resource-list { border-top: 1px solid var(--border); }
+.resource-row { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; padding: 1.25rem .25rem; border-bottom: 1px solid var(--border); font-size: .875rem; }
+@media (max-width: 639px) { .resource-workspace { margin-top: 0; } .resource-row > div:first-child { min-width: 100%; } }
+
+@media (pointer: coarse) {
+ .chat-composer button { min-height: 2.75rem; }
+ .chat-composer button[aria-label="Select model"] { max-width: 10rem; }
+ .chat-composer button[aria-label="Attachments and artifacts"], .chat-composer button[aria-label="Execution preferences"], .chat-composer button[aria-label="Send message"] { min-width: 2.75rem; }
+}

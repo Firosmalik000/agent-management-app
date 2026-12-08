@@ -13,6 +13,11 @@ class TaskResultTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_csr_default_does_not_enable_an_absent_ssr_runtime(): void
+    {
+        $this->assertFalse(config('inertia.ssr.enabled'));
+    }
+
     public function test_result_page_is_owner_scoped(): void
     {
         $owner = User::factory()->create();
@@ -21,6 +26,6 @@ class TaskResultTest extends TestCase
         $this->get('/tasks/'.$id)->assertRedirect('/login');
         $this->actingAs(User::factory()->create()->fresh())->get('/tasks/'.$id)->assertNotFound();
         $this->actingAs($owner->fresh())->get('/tasks/'.$id)->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->component('tasks/show')->where('task.result', 'PHASE3_LINUX_POC_OK')->where('task.status', 'succeeded'));
+            ->component('tasks/show')->where('task.result', 'PHASE3_LINUX_POC_OK')->where('task.status', 'succeeded')->has('events', 0)->where('checkpoint', null));
     }
 }

@@ -15,12 +15,16 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Preserve exact delivery bytes for durable idempotency (including trailing newlines).
+        $middleware->trimStrings(except: ['text', 'content']);
         $middleware->web(append: [
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Rejected provider secrets must never be flashed into database-backed sessions.
+        $exceptions->dontFlash(['token', 'api_key', 'credentials', 'access_token', 'refresh_token']);
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

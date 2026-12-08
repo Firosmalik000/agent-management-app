@@ -12,6 +12,42 @@ class TaskDeviceApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_explicit_target_does_not_claim_other_pending_work(): void
+    {
+        $service = new Foundation;
+        $owner = User::factory()->create();
+        $device = $service->registerDevice($owner->id, 'Linux');
+        $older = $service->submit($owner->id, 'older', 'Do not execute');
+        $target = $service->submit($owner->id, 'target', 'PoC');
+        $key = (string) Str::uuid();
+        $this->withToken($device['token'])->postJson('/api/v1/device/tasks/claim', ['key' => $key, 'task_id' => $target])
+            ->assertJsonPath('claim.task_id', $target);
+        $this->postJson('/api/v1/device/tasks/claim', ['key' => $key, 'task_id' => $older])->assertConflict();
+        $foreign = $service->submit(User::factory()->create()->id, 'foreign', 'Foreign');
+        $this->postJson('/api/v1/device/tasks/claim', ['key' => (string) Str::uuid(), 'task_id' => $foreign])->assertJsonPath('claim', null);
+        $this->assertDatabaseHas('ai_tasks', ['id' => $older, 'status' => 'pending']);
+    }
+
+    public function test_raw_utf8_completion_fits_existing_delivery_budget(): void
+    {
+        $service = new Foundation;
+        $owner = User::factory()->create();
+        $device = $service->registerDevice($owner->id, 'Linux');
+        $task = $service->submit($owner->id, 'unicode', 'Research');
+        $claim = $service->claim($device['token']);
+        $text = str_repeat('🙂', 250);
+        $raw = json_encode(['attempt_id' => $claim['attempt_id'], 'key' => (string) Str::uuid(),
+            'status' => 'succeeded', 'text' => $text], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        $this->assertLessThanOrEqual(2048, strlen($raw));
+        $this->call('POST', '/api/v1/device/tasks/'.$task.'/completion', [], [], [],
+            ['HTTP_AUTHORIZATION' => 'Bearer '.$device['token'], 'CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'], $raw)
+            ->assertNoContent();
+        $this->assertDatabaseHas('ai_tasks', ['id' => $task, 'result' => $text]);
+        $this->call('POST', '/api/v1/device/tasks/'.$task.'/completion', [], [], [],
+            ['HTTP_AUTHORIZATION' => 'Bearer '.$device['token'], 'CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'], str_repeat('x', 2049))
+            ->assertStatus(413);
+    }
+
     public function test_delivery_retries_conflicts_and_terminal_fencing(): void
     {
         $service = new Foundation;

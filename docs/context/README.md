@@ -1,5 +1,38 @@
 # Agent Management App — Documentation Index
 
+## Current continuation — Phase4R / limited Phase5A (2026-12-08)
+
+Product redesign and resource registries implemented;60 Laravel/703 assertions,48 Python pass/1 Windows skip,2 Markdown and all app gates pass. Approved additive registry migration applied locally after snapshot;15 Ran. Browser desktop/tablet/mobile screenshots verified. Phase4I still pending; only limited Phase5A explicitly authorized, not routing/memory/full Phase5. See [owning checkpoint](checkpoint/personal-ai-os.md) and [independent owner operations](../../connector/OWNER_GUIDE.md); this supersedes older phase/count statements below.
+
+
+## Latest targeted usability/reliability — 2026-12-08
+
+Devices onboarding/revocation UI, independent connector status/STOP/process lock, distinct heartbeat/permission/Hermes/provider observations, safe429 classification, compact composer6000 chars/7000 UTF-8 bytes implemented/tested. Owner instructions: [runbook](../../connector/OWNER_GUIDE.md). Laravel53/605 assertions; Python48 pass/1 Windows skip; Markdown2 and app gates pass. No provider requests or live enrollment. Phase4I remains pending; Phase5 not started. See current owning checkpoint.
+
+
+## Latest Phase4I probe — 2026-12-08
+
+One new owner-authorized browser→connector→Hermes admission failed terminal: `auth_permanent`, error contains429, api_calls0, usage unavailable. No inference retry/fallback/OAuth; temporary device revoked/token401 and token removed, runner disabled. Successful real inference/multi-turn/streaming/long-response/cancellation acceptance remains pending. See [current checkpoint](checkpoint/personal-ai-os.md). Phase5 not started.
+
+
+## Latest continuation — Phase4D–4H, 2026-12-08
+
+Implementation advanced through activity/durable incremental transport, cancellation/recovery UI, projects/context, private file/artifact foundations, preference/device controls, responsive Personal AI OS branding and chat-first routing. All14 local migrations Ran after authorized snapshots; no production changes. Laravel50/569 assertions, Python42 pass/1 Windows skip, Bun2 Markdown tests and app gates pass. No new inference; real streaming/multi-turn/cancellation/long-response Phase4I remains pending. See current [checkpoint](checkpoint/personal-ai-os.md); historical stop-at4C instruction superseded by explicit owner authorization. Phase5 not started.
+
+
+## Current Phase 4 continuation — 2026-12-08
+
+Owner accepted Phase3 Linux bounded PoC and authorized Phase4. 4A/B foundation and 4C chat UI implemented; successful live response acceptance is BLOCKED by original Hermes/Codex HTTP429 rate_limit (one request,0 reported tokens). Reported reset14:40:21 Asia/Jakarta, not a promise. Real browser conversation creation/submission/persistence/mobile/copy/archive verified; real execution failure shown honestly. No prompt retry or paid fallback. Temporary device revoked/token401 and token removed; runner disabled. 4D–I pending; Phase4 NOT complete. Laravel44/522 assertions, Python41 pass/1 Windows skip, Bun2 Markdown tests and app gates pass. See [current checkpoint](checkpoint/personal-ai-os.md) for exact evidence, durable rollback and continuation. Historical “do not enter Phase4” text below is superseded by owner authorization.
+
+
+## Current Linux PoC checkpoint — 2026-12-08
+
+Real authenticated browser→Laravel→explicit target HTTPS connector→isolated Hermes→persisted result→browser succeeded. Actual tokens 590 input/12 output/602 total; quota and charged cost unavailable. Original completion recovery replay passed without resubmission. Separate real cancellation reached acknowledged interrupt + terminal/interrupted; stale-generation retry is deterministic-test evidence. Temporary device revoked/token401 and private token file removed. Monitoring remains execution-disabled by default.
+
+Final checks: 37 Laravel tests/421 assertions; Python31 pass/1 Windows skip; Pint/typecheck/build/diff pass. See [Phase 3 acceptance evidence](../PHASE3_ACCEPTANCE.md) for §35 mapping, diagnostics and explicit limitations. Final events-panel addition has automated checks, not final browser QA. Lost create/settled-submit receipt recovery can still require manual review; never retry unknown prompts. Windows deferred. Do not automatically enter Phase4. No commit/push performed.
+
+## Historical baseline
+
 Latest verified: durable connector result journal/re-delivery slice; 34 Laravel tests/406 assertions and Python 23 passed/1 Windows skip; app gates pass. User seed existence/password match previously checked, no seed rerun. Phase 3 still incomplete; current checkpoint/handover owns next session-identity recovery and browser/cancellation gates.
 
 Latest 2026-12-08: local-only configurable UserSeeder added/tested; bounded Hermes pipe capture tested. Laravel 34/406 assertions; Python 19 passed/1 Windows skip; app gates pass. No live seed or model prompt. See current handover for setup and remaining browser/recovery/cancellation gates.

@@ -53,3 +53,39 @@ Observed Linux HTTPS and MySQL probes passed on 2026-12-07. Those are real integ
 `save_execution_result(attempt, text)` commits a confirmed <=1000-byte response before `recover_execution_result(attempt)` queues completion. The latter can be explicitly called again on an existing Connector after restart; it only requeues saved text and the ORIGINAL completion UUID. Run ordinary FIFO delivery afterward; queuing does not prove server acknowledgment. Identical queued path/body is locally deduplicated; a repeat after acknowledgment remains server-idempotent. It never invokes Hermes. Conflicting saved text, missing receipt or NULL result is rejected. A crash before result commit remains unknown; do not rerun to recover it.
 
 This closes local saved-result delivery recovery, NOT Hermes admission/session identity recovery, active cancellation or full web-origin E2E acceptance. No new automatic polling/execution or recovery CLI is enabled. Tests exercise real SQLite reopen and offline-delivery boundaries with fake hub/model; no new provider inference was performed.
+
+
+## Explicit Linux gateway lifecycle
+
+Monitoring `run` stays non-executing. Approved local operator execution requires:
+
+```bash
+python3 -m connector.runtime execute --enable-hermes --hermes-root /trusted/isolated/hermes --workspace /approved/workspace --state-dir /private/state --task-id TASK_UUID
+python3 -m connector.runtime recover --enable-hermes --hermes-root /trusted/isolated/hermes --workspace /approved/workspace --state-dir /private/state --attempt ORIGINAL_ATTEMPT_UUID
+python3 -m connector.runtime cancel --enable-hermes --hermes-root /trusted/isolated/hermes --workspace /approved/workspace --state-dir /private/state --attempt ORIGINAL_ATTEMPT_UUID
+python3 -m connector.runtime release --state-dir /private/state --claim-key ORIGINAL_CLAIM_UUID
+```
+
+Never repeat execute to recover an unknown prompt. Read-only recover consults original session/admission only; missing identity remains manual-review. Cancel acknowledgement is not terminal cancellation; inspect final receipt. Token counts are runtime-reported, not quota. The temporary acceptance device was revoked and cannot be reused. See docs/PHASE3_ACCEPTANCE.md for evidence and remaining limits.
+
+## Phase 4A result transport
+
+Confirmed results now allow 256 KiB UTF-8 bytes, persisted before delivery. Small results use legacy completion only when its 2 KiB JSON envelope also fits; otherwise the dedicated `/result` endpoint has a finite 1574912-byte envelope. Control requests remain 2 KiB. Recovery responses and Hermes receipt capture use a separate finite 2 MiB budget for result plus metadata. No truncation or inference retry on overflow. Session mapping is sent before prompt admission; mapping delivery failure stops admission and preserves the original local fence for manual review. Canonical conversation context is server-prepared within 8000 bytes; native session reuse is not claimed. Deploy the Phase 4A migration/server before using the updated connector.
+
+## Phase 4B explicit trusted single-task runner
+
+Monitoring is unchanged. To opt in, the owner creates a private 0600 JSON file with exactly `{"enabled":true,"hermes_root":"/absolute/isolated/hermes","workspace":"/absolute/approved/workspace"}`. No provider/auth values belong in it. Run:
+
+```bash
+python3 -m connector.runtime work --enable-hermes --runner-config /absolute/private/runner.json --state-dir /absolute/private/state --task-id TASK_UUID
+```
+
+The target is explicit; this is not a daemon or automatic pending-task consumer. Existing held/unknown claims fence all new admission. It recovers original session/results, renews only original mapped leases and releases only server-terminal claims with empty outbox. Recovery budget is five cycles (30/60/120/120 second interruptible waits), not inference retries. Place a `STOP` file in the private state directory or send SIGINT/SIGTERM for local emergency stop. Active cancellation may remain unacknowledged/unsettled during network/provider failure; never infer that stopping this process stopped Hermes. Keep STOP until operator review; use original `recover`/`cancel` commands, never repeat an unknown prompt. Runner availability is not advertised as universal provider readiness; monitoring capability reports remain execution-disabled.
+
+## Phase4D incremental delivery and cancellation
+
+Original-session inspect optionally queries `session.events.since` using a private durable replay epoch/cursor captured before submit. Only original admission `message.delta` events become bounded progress entries; cursor and local deltas commit together. Missing/truncated replay disables partial capture, never reconstructs output or re-infers. Up to512 ordered4096-byte updates and256KiB aggregate; FIFO/idempotent hub ingestion,5-second browser polling. Final receipt always authoritative. No real streaming acceptance yet. Owner cancellation requests arrive in original claim reconciliation; acknowledged interrupt is a distinct event from terminal/interrupted. Pending never-claimed cancellation means no inference. Device selection is enforced by hub claim. Modes remain preference metadata, not routing or tool permission expansion.
+
+## Owner operations and safe diagnostics
+
+Use [OWNER_GUIDE.md](OWNER_GUIDE.md) for browser pairing, normal-terminal monitoring, read-only `status`, local `stop`, explicit execution and recovery. Monitor shares Linux execution lock and never claims tasks. Optional runtime report is observation-only (including last provider state); top-level execution_enabled remains false. Raw provider error text is not synchronized: diagnostics retain safe reason/status/actual counts/reset and fingerprint only. Explicit429 evidence overrides misleading upstream auth_permanent for presentation, without modifying upstream or retrying inference. Existing journal results/completion IDs remain immutable.

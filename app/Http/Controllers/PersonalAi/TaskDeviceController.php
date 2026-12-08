@@ -26,14 +26,29 @@ class TaskDeviceController extends Controller
         abort_unless(is_string($token) && preg_match('/\A[a-f0-9]{64}\z/D', $token), 401, 'Invalid device credential.');
         $data = $request->validated();
         if ($task === null) {
-            return response()->json(['claim' => $service->claim($token, $data['key'])]);
+            return response()->json(['claim' => $service->claim($token, $data['key'], $data['task_id'] ?? null)]);
+        }
+        if ($operation === 'progress') {
+            $service->progress($token, $task, $data['attempt_id'], $data['sequence'], $data['kind'], $data['text']);
+
+            return response()->noContent();
+        }
+        if ($operation === 'lease') {
+            $service->renewLease($token, $task, $data['attempt_id'], $data['session_id']);
+
+            return response()->noContent();
+        }
+        if ($operation === 'session') {
+            $service->mapSession($token, $task, $data['attempt_id'], $data['session_id']);
+
+            return response()->noContent();
         }
         if ($operation === 'event') {
             $service->recordEvent($token, $task, $data['attempt_id'], $data['event_id'], $data['kind']);
 
             return response()->noContent();
         }
-        $service->deliver($token, $task, $data['attempt_id'], $operation,
+        $service->deliver($token, $task, $data['attempt_id'], $operation === 'result' ? 'completion' : $operation,
             (string) ($data['revision'] ?? $data['key']), $data['text'], $data['status'] ?? null);
 
         return response()->noContent();

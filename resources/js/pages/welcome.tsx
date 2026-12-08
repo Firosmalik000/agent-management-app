@@ -26,8 +26,8 @@ export default function Welcome({ canRegister }: WelcomeProps) {
 
                     <nav aria-label="Authentication" className="flex items-center gap-2">
                         {auth.user ? (
-                            <Button nativeButton={false} render={<Link href="/dashboard" />}>
-                                Dashboard
+                            <Button nativeButton={false} render={<Link href="/chat" />}>
+                                Workspace
                                 <ArrowRight className="size-4" aria-hidden="true" />
                             </Button>
                         ) : (
@@ -54,15 +54,15 @@ export default function Welcome({ canRegister }: WelcomeProps) {
                         <CardContent className="p-6 sm:p-10">
                             <Badge variant="secondary" className="gap-1.5">
                                 <ShieldCheck className="size-3.5" aria-hidden="true" />
-                                Laravel 13 · Inertia v3 · React 19 · shadcn/base-ui
+                                Private by design · Local execution
                             </Badge>
 
                             <h1 className="mt-6 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-                                Starter foundation is ready.
+                                Your personal workspace for focused AI work.
                             </h1>
                             <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
-                                Inertia React rendering, Fortify authentication, shadcn base-nova UI
-                                primitives, and checkpoint governance are wired and verified.
+                                Conversations, project context, and private files in one workspace.
+                                Execution stays on your explicitly authorized local device.
                             </p>
 
                             <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -70,9 +70,9 @@ export default function Welcome({ canRegister }: WelcomeProps) {
                                     <Button
                                         size="lg"
                                         nativeButton={false}
-                                        render={<Link href="/dashboard" />}
+                                        render={<Link href="/chat" />}
                                     >
-                                        Open Dashboard
+                                        Open workspace
                                         <ArrowRight className="size-4" aria-hidden="true" />
                                     </Button>
                                 ) : (

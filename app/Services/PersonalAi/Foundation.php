@@ -9,6 +9,10 @@ use Illuminate\Validation\ValidationException;
 /** Internal foundation only: no agent execution, arbitrary commands or public device API. */
 class Foundation
 {
+    public const RESULT_BYTES = 262144;
+
+    public const RESULT_ENVELOPE_BYTES = 1574912;
+
     /** @return array{id: string, token: string} */
     public function registerDevice(int $owner, string $name): array
     {
@@ -110,21 +114,28 @@ class Foundation
     }
 
     /** @return array{task_id: string, attempt_id: string}|null */
-    public function claim(string $token, ?string $key = null): ?array
+    public function claim(string $token, ?string $key = null, ?string $target = null): ?array
     {
-        return DB::transaction(function () use ($token, $key) {
+        return DB::transaction(function () use ($token, $key, $target) {
             $device = $this->device($token);
             DB::table('users')->where('id', $device->user_id)->lockForUpdate()->firstOrFail();
             if ($key !== null) {
                 $existing = DB::table('ai_tasks')->where('device_id', $device->id)->where('claim_key', $key)->first();
                 if ($existing) {
+                    abort_unless($target === null || $existing->id === $target, 409, 'Claim target conflict.');
+
                     return ['task_id' => $existing->id, 'attempt_id' => $existing->attempt_id, 'objective' => $existing->objective, 'lease_expires_at' => $existing->lease_expires_at, 'status' => $existing->status];
                 }
             }
             $task = DB::table('ai_tasks')->where('user_id', $device->user_id)->where('status', 'pending')
+                ->where(fn ($q) => $q->whereNull('execution_device_id')->orWhere('execution_device_id', $device->id))
+                ->when($target !== null, fn ($query) => $query->where('id', $target))
                 ->orderBy('created_at')->orderBy('id')->lockForUpdate()->first();
             if (! $task) {
                 return null;
+            }
+            if ($task->conversation_id !== null) {
+                (new Resources)->guardClaim($device->user_id, $task);
             }
             $attempt = (string) Str::uuid();
             DB::table('ai_tasks')->where('id', $task->id)->update(['status' => 'claimed', 'device_id' => $device->id,
@@ -134,9 +145,51 @@ class Foundation
         });
     }
 
+    public function requestCancellation(int $owner, string $task): void
+    {
+        DB::transaction(function () use ($owner, $task) {
+            DB::table('users')->where('id', $owner)->lockForUpdate()->firstOrFail();
+            $row = DB::table('ai_tasks')->where('id', $task)->where('user_id', $owner)->lockForUpdate()->first();
+            abort_unless($row, 404);
+            if (! in_array($row->status, ['pending', 'claimed', 'running'], true) || $row->cancel_requested_at !== null) {
+                return;
+            }
+            $changes = ['cancel_requested_at' => now(), 'updated_at' => now()];
+            // A never-claimed task can settle without implying an acknowledged Hermes interrupt.
+            if ($row->status === 'pending') {
+                $changes['status'] = 'cancelled';
+            }
+            DB::table('ai_tasks')->where('id', $task)->update($changes);
+        });
+    }
+
+    public function progress(string $token, string $task, string $attempt, int $sequence, string $kind, string $text): void
+    {
+        abort_unless($sequence >= 1 && $sequence <= 512 && strlen($text) <= 4096, 422, 'Progress budget exceeded.');
+        abort_unless($kind === 'response_delta' || ($kind === 'activity' && in_array($text, ['reconciling', 'stream_gap', 'waiting_provider'], true)), 422, 'Unsupported activity.');
+        DB::transaction(function () use ($token, $task, $attempt, $sequence, $kind, $text) {
+            $device = $this->device($token);
+            $row = DB::table('ai_tasks')->where('id', $task)->where('user_id', $device->user_id)->lockForUpdate()->first();
+            abort_unless($row && $row->device_id === $device->id && $row->attempt_id === $attempt, 409, 'Stale or unauthorized claim.');
+            $existing = DB::table('ai_task_updates')->where('task_id', $task)->where('attempt_id', $attempt)->where('sequence', $sequence)->first();
+            if ($existing) {
+                abort_unless($existing->kind === $kind && $existing->text === $text, 409, 'Progress identity conflict.');
+
+                return;
+            }
+            abort_unless(in_array($row->status, ['claimed', 'running'], true) && $row->lease_expires_at > now()->toDateTimeString(), 409, 'Expired claim requires reconciliation.');
+            abort_unless($sequence === $row->stream_revision + 1, 409, 'Progress gap requires reconciliation.');
+            $partial = ($row->partial_text ?? '').($kind === 'response_delta' ? $text : '');
+            abort_if(strlen($partial) > self::RESULT_BYTES, 422, 'Response budget exceeded.');
+            DB::table('ai_task_updates')->insert(['task_id' => $task, 'attempt_id' => $attempt, 'sequence' => $sequence,
+                'kind' => $kind, 'text' => $text, 'created_at' => now()]);
+            DB::table('ai_tasks')->where('id', $task)->update(['partial_text' => $partial, 'stream_revision' => $sequence, 'updated_at' => now()]);
+        });
+    }
+
     public function recordEvent(string $token, string $task, string $attempt, string $event, string $kind): void
     {
-        if (! Str::isUuid($event) || ! in_array($kind, ['started', 'heartbeat', 'interrupted'], true)) {
+        if (! Str::isUuid($event) || ! in_array($kind, ['started', 'heartbeat', 'interrupted', 'cancel_acknowledged'], true)) {
             throw ValidationException::withMessages(['event' => 'Invalid event identity or kind.']);
         }
         DB::transaction(function () use ($token, $task, $attempt, $event, $kind) {
@@ -152,6 +205,9 @@ class Foundation
             abort_unless(in_array($row->status, ['claimed', 'running'], true) && $row->lease_expires_at > now()->toDateTimeString(), 409, 'Expired claim requires reconciliation.');
             DB::table('ai_task_events')->insert(['task_id' => $task, 'device_id' => $device->id,
                 'attempt_id' => $attempt, 'event_id' => $event, 'kind' => $kind, 'created_at' => now()]);
+            if ($kind === 'cancel_acknowledged') {
+                DB::table('ai_tasks')->where('id', $task)->update(['cancel_acknowledged_at' => now()]);
+            }
             DB::table('ai_tasks')->where('id', $task)->update(['status' => $kind === 'interrupted' ? 'interrupted' : 'running',
                 'lease_expires_at' => now()->addSeconds(60), 'updated_at' => now()]);
         });
@@ -160,6 +216,9 @@ class Foundation
     /** Persist completion or checkpoint with a fenced, idempotent write. */
     public function deliver(string $token, string $task, string $attempt, string $kind, string $identity, string $text, ?string $status = null): void
     {
+        abort_unless(in_array($kind, ['completion', 'checkpoint'], true), 422, 'Invalid delivery kind.');
+        abort_unless(strlen($text) <= ($kind === 'completion' ? self::RESULT_BYTES : 4000), 422, 'Text exceeds byte budget.');
+        abort_if($kind === 'completion' && (! Str::isUuid($identity) || ! in_array($status, ['succeeded', 'failed'], true)), 422, 'Invalid completion.');
         DB::transaction(function () use ($token, $task, $attempt, $kind, $identity, $text, $status) {
             $device = $this->device($token);
             $row = DB::table('ai_tasks')->where('id', $task)->where('user_id', $device->user_id)->lockForUpdate()->first();
@@ -178,6 +237,11 @@ class Foundation
             abort_unless(in_array($row->status, ['claimed', 'running'], true) && $row->lease_expires_at > now()->toDateTimeString(), 409, 'Expired claim requires reconciliation.');
             if ($kind === 'completion') {
                 DB::table('ai_tasks')->where('id', $task)->update(['completion_key' => $identity, 'result' => $text, 'status' => $status, 'updated_at' => now()]);
+                DB::table('ai_messages')->where('task_id', $task)->where('role', 'assistant')
+                    ->update(['content' => $text, 'updated_at' => now()]);
+                if ($row->conversation_id !== null) {
+                    DB::table('ai_conversations')->where('id', $row->conversation_id)->update(['updated_at' => now()]);
+                }
 
                 return;
             }
@@ -185,6 +249,36 @@ class Foundation
             abort_unless((int) $identity === $latest + 1, 409, 'Checkpoint revision conflict.');
             DB::table('ai_task_checkpoints')->insert(['task_id' => $task, 'attempt_id' => $attempt,
                 'revision' => (int) $identity, 'summary' => $text, 'created_at' => now()]);
+        });
+    }
+
+    /** Renew only the same mapped execution; never creates/requeues an attempt. */
+    public function renewLease(string $token, string $task, string $attempt, string $session): void
+    {
+        DB::transaction(function () use ($token, $task, $attempt, $session) {
+            $device = $this->device($token);
+            $row = DB::table('ai_tasks')->where('id', $task)->where('user_id', $device->user_id)->lockForUpdate()->first();
+            abort_unless($row && $row->device_id === $device->id && $row->attempt_id === $attempt
+                && $row->hermes_session_id === $session, 409, 'Original mapped execution required.');
+            abort_unless(in_array($row->status, ['claimed', 'running'], true), 409, 'Terminal execution cannot renew.');
+            DB::table('ai_tasks')->where('id', $task)->update(['lease_expires_at' => now()->addSeconds(60), 'updated_at' => now()]);
+        });
+    }
+
+    public function mapSession(string $token, string $task, string $attempt, string $session): void
+    {
+        abort_unless(preg_match('/\Alocal-[A-Za-z0-9_-]{1,122}\z/D', $session), 422, 'Invalid session identity.');
+        DB::transaction(function () use ($token, $task, $attempt, $session) {
+            $device = $this->device($token);
+            $row = DB::table('ai_tasks')->where('id', $task)->where('user_id', $device->user_id)->lockForUpdate()->first();
+            abort_unless($row && $row->device_id === $device->id && $row->attempt_id === $attempt, 409, 'Stale or unauthorized claim.');
+            if ($row->hermes_session_id !== null) {
+                abort_unless($row->hermes_session_id === $session, 409, 'Session identity conflict.');
+
+                return;
+            }
+            abort_unless(in_array($row->status, ['claimed', 'running'], true) && $row->lease_expires_at > now()->toDateTimeString(), 409, 'Expired claim requires reconciliation.');
+            DB::table('ai_tasks')->where('id', $task)->update(['hermes_session_id' => $session, 'updated_at' => now()]);
         });
     }
 
@@ -206,7 +300,8 @@ class Foundation
             return ['task_id' => $task->id, 'attempt_id' => $task->attempt_id, 'status' => $task->status,
                 'objective' => $task->objective, 'lease_expires_at' => $task->lease_expires_at,
                 'lease_valid' => $leaseValid, 'reconciliation_required' => $active && ! $leaseValid,
-                'observed_at' => now()->toIso8601String(),
+                'observed_at' => now()->toIso8601String(), 'cancel_requested' => $task->cancel_requested_at !== null,
+                'stream_revision' => $task->stream_revision,
                 'completion' => $task->completion_key === null ? null : ['key' => $task->completion_key, 'text' => $task->result],
                 'checkpoint' => $checkpoint === null ? null : ['revision' => $checkpoint->revision, 'text' => $checkpoint->summary],
                 'last_event_id' => DB::table('ai_task_events')->where('task_id', $task->id)

@@ -1,11 +1,13 @@
+import asyncio
 import os
 import sys
 import tempfile
 import unittest
 import uuid
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, patch, AsyncMock
 from connector.hermes import Hermes, UnknownExecution, execute_one
 from connector.client import Connector, DeliveryError
+from connector.hermes_rpc import request as gateway_request
 
 
 class HermesTest(unittest.TestCase):
@@ -63,6 +65,92 @@ class HermesTest(unittest.TestCase):
                 adapter.execute.assert_called_once()
             finally:
                 client.close()
+
+    def test_admission_identity_is_durable_before_submit_and_never_repeated(self):
+        task, attempt = str(uuid.uuid4()), str(uuid.uuid4())
+        transport = Mock()
+        transport.request.return_value = {'claim': {'task_id': task, 'attempt_id': attempt}}
+        with tempfile.TemporaryDirectory() as directory:
+            client = Connector(os.path.join(directory, 'state.sqlite'), transport)
+            try:
+                client.poll()
+                client.begin_execution(task, attempt)
+                adapter = object.__new__(Hermes)
+                def rpc(operation, **payload):
+                    if operation == 'create':
+                        self.assertEqual(payload['request_id'], client.hermes_run(attempt)['create_id'])
+                        return {'stored_session_id': 'local-test'}
+                    run = client.hermes_run(attempt)
+                    self.assertEqual(1, run['submitted'])
+                    self.assertEqual('local-test', run['session_id'])
+                    raise UnknownExecution('lost submit response')
+                with patch.object(adapter, 'rpc', side_effect=rpc) as calls:
+                    with self.assertRaises(UnknownExecution):
+                        adapter.admit(client, attempt, 'Test')
+                    with self.assertRaises(Exception):
+                        adapter.admit(client, attempt, 'Test')
+                    self.assertEqual(2, calls.call_count)
+                self.assertEqual(1, client.hermes_run(attempt)['submitted'])
+            finally:
+                client.close()
+
+    def test_original_session_recovery_is_read_only_and_rejects_identity_mismatch(self):
+        client = Mock()
+        client.hermes_run.return_value = {'session_id': 'local-original', 'admission_id': 'admission', 'input_id': 'input'}
+        adapter = object.__new__(Hermes)
+        receipt = {'admission_id': 'admission', 'status': 'terminal', 'outcome': 'completed',
+                   'result': {'final_response': 'Original response'}}
+        with patch.object(adapter, 'rpc', return_value={
+                'snapshot': {'stored_session_id': 'local-original'}, 'receipt': receipt}) as rpc:
+            self.assertEqual(receipt, adapter.recover(client, 'attempt'))
+            rpc.assert_called_once_with('inspect', session_id='local-original', admission_id='admission')
+        with patch.object(adapter, 'rpc', return_value={'snapshot': {'stored_session_id': 'local-foreign'}}):
+            with self.assertRaises(UnknownExecution):
+                adapter.recover(client, 'attempt')
+        client.prepare_hermes.assert_not_called()
+        client.mark_hermes_submission.assert_not_called()
+
+    def test_cancel_refreshes_stale_generation_without_submitting(self):
+        gateway = Mock()
+        gateway.rpc = AsyncMock(side_effect=[
+            {'execution_generation': 0}, {'status': 'started'}, Exception('stale_generation'),
+            {'execution_generation': 1}, {'status': 'started'}, {'execution_generation': 1}])
+        result = asyncio.run(gateway_request(gateway, 'cancel',
+            {'session_id': 'local-original', 'admission_id': 'original'}, '/workspace'))
+        self.assertTrue(result['acknowledged'])
+        methods = [call.args[0] for call in gateway.rpc.call_args_list]
+        self.assertNotIn('prompt.submit', methods)
+        self.assertEqual(2, methods.count('session.interrupt'))
+        self.assertEqual(1, gateway.rpc.call_args.kwargs['execution_generation'])
+
+    def test_cancel_ack_does_not_fabricate_settled_cancellation(self):
+        adapter = object.__new__(Hermes)
+        client = Mock()
+        client.hermes_run.return_value = {'session_id': 'local-original', 'admission_id': 'original'}
+        with patch.object(adapter, 'rpc', return_value={'acknowledged': True}), patch.object(adapter, 'recover',
+                return_value={'status': 'terminal', 'outcome': 'completed'}):
+            result = adapter.cancel(client, 'attempt')
+            self.assertTrue(result['requested_acknowledged'])
+            self.assertFalse(result['cancelled'])
+
+    def test_explicit_gateway_lifecycle_settles_original_receipt_without_legacy_chat(self):
+        client, adapter = Mock(), Mock()
+        client.poll.return_value = {'task_id': 'task', 'attempt_id': 'attempt', 'objective': 'Test'}
+        receipt = {'status': 'terminal', 'outcome': 'completed', 'result': {'final_response': 'Real response'}}
+        adapter.recover.return_value = receipt
+        self.assertTrue(execute_one(client, adapter, gateway=True))
+        adapter.admit.assert_called_once_with(client, 'attempt', 'Test')
+        adapter.recover.assert_called_once_with(client, 'attempt')
+        adapter.execute.assert_not_called()
+        client.settle_hermes.assert_called_once_with('attempt', receipt)
+
+    def test_emergency_stop_before_admission_never_invokes_adapter(self):
+        client, adapter = Mock(), Mock()
+        client.poll.return_value = {'task_id': 'task', 'attempt_id': 'attempt', 'objective': 'Test'}
+        with self.assertRaises(UnknownExecution):
+            execute_one(client, adapter, gateway=True, stopped=lambda: True)
+        adapter.admit.assert_not_called()
+        client.begin_execution.assert_not_called()
 
     def test_default_denies_execution(self):
         with self.assertRaises(PermissionError):

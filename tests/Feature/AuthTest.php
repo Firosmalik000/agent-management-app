@@ -44,7 +44,7 @@ class AuthTest extends TestCase
         ]);
 
         $this->assertAuthenticated();
-        $response->assertRedirect('/dashboard');
+        $response->assertRedirect('/chat');
 
         $this->get('/dashboard')
             ->assertOk()
@@ -62,7 +62,7 @@ class AuthTest extends TestCase
         $this->post('/login', [
             'email' => $user->email,
             'password' => 'password',
-        ])->assertRedirect('/dashboard');
+        ])->assertRedirect('/chat');
 
         $this->assertAuthenticatedAs($user);
 

@@ -1,4 +1,8 @@
 import sqlite3
+import threading
+from concurrent.futures import ThreadPoolExecutor
+import json
+from unittest.mock import Mock, MagicMock
 import tempfile
 import unittest
 import uuid
@@ -29,6 +33,91 @@ class ConnectorTest(unittest.TestCase):
     def tearDown(self):
         self.client.close()
         self.temp.cleanup()
+
+    def test_runtime_usage_preserves_actual_zero_and_unavailable_values(self):
+        task, attempt = str(uuid.uuid4()), str(uuid.uuid4())
+        self.transport.result = {'claim': {'task_id': task, 'attempt_id': attempt, 'checkpoint': None}}
+        self.client.poll()
+        self.client.begin_execution(task, attempt)
+        usage = self.client.save_hermes_outcome(attempt, {'status': 'terminal', 'outcome': 'completed',
+            'usage': {'input_tokens': 0, 'output_tokens': 11, 'total_tokens': 11}})
+        self.assertEqual(0, usage['input_tokens'])
+        self.assertEqual(11, usage['output_tokens'])
+        self.assertIsNone(usage['cache_read_tokens'])
+        self.assertIsNone(usage['subscription_quota'])
+        self.client.sync_hermes_usage(attempt)
+        payload = json.loads(self.client.db.execute('SELECT payload FROM outbox').fetchone()[0])
+        self.assertIn('"input_tokens":0', payload['text'])
+        self.assertIn('"subscription_quota":null', payload['text'])
+        self.assertLessEqual(len(json.dumps(payload, ensure_ascii=False, separators=(',', ':')).encode()), 2048)
+
+    def test_rate_limited_terminal_receipt_preserves_original_identity_and_safe_diagnostics(self):
+        task, attempt = str(uuid.uuid4()), str(uuid.uuid4())
+        self.transport.result = {'claim': {'task_id': task, 'attempt_id': attempt, 'checkpoint': None}}
+        self.client.poll(); self.client.begin_execution(task, attempt)
+        original_key = self.client.db.execute('SELECT completion_key FROM executions').fetchone()[0]
+        receipt = {'status': 'terminal', 'outcome': 'failed', 'result': {
+            'failure_reason': 'auth_permanent', 'error': 'HTTP 429 bearer SECRET', 'api_calls': 0}}
+        self.client.settle_hermes(attempt, receipt)
+        saved = self.client.db.execute('SELECT result,completion_key FROM executions').fetchone()
+        self.assertIn('temporarily rate-limited', saved[0])
+        self.assertEqual(saved[1], original_key)
+        details = json.loads(self.client.db.execute('SELECT details FROM execution_diagnostics').fetchone()[0])
+        self.assertEqual(details['upstream_reason'], 'auth_permanent')
+        self.assertEqual(details['api_calls'], 0)
+        self.assertEqual(self.client.provider_observation(), 'rate_limited')
+        self.assertNotIn('SECRET', json.dumps(self.transport.calls))
+        self.client.settle_hermes(attempt, receipt)
+        self.assertEqual(saved, self.client.db.execute('SELECT result,completion_key FROM executions').fetchone())
+
+    def test_concurrent_result_writers_cannot_overwrite_first_commit(self):
+        task, attempt = str(uuid.uuid4()), str(uuid.uuid4())
+        self.transport.result = {'claim': {'task_id': task, 'attempt_id': attempt}}
+        self.client.poll()
+        self.client.begin_execution(task, attempt)
+        barrier = threading.Barrier(2)
+        def write(text):
+            client = Connector(self.path, self.transport)
+            try:
+                barrier.wait(timeout=5)
+                try:
+                    client.save_execution_result(attempt, text)
+                    return text
+                except ValueError:
+                    return None
+            finally:
+                client.close()
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(write, ['first', 'second']))
+        winners = [value for value in results if value is not None]
+        self.assertEqual(1, len(winners))
+        self.assertEqual(winners[0], self.client.db.execute('SELECT result FROM executions').fetchone()[0])
+        self.client.save_execution_result(attempt, winners[0])
+        with self.assertRaises(ValueError):
+            self.client.save_execution_result(str(uuid.uuid4()), 'missing')
+
+    def test_unicode_completion_uses_same_utf8_wire_budget(self):
+        transport = Transport('https://hub.test', 'a' * 64)
+        response = Mock()
+        response.read.return_value = b''
+        transport.opener = MagicMock()
+        transport.opener.open.return_value.__enter__.return_value = response
+        for text in ['界' * 333, '🙂' * 250]:
+            task = str(uuid.uuid4())
+            payload = {'attempt_id': str(uuid.uuid4()), 'key': str(uuid.uuid4()),
+                       'status': 'succeeded', 'text': text}
+            self.client.enqueue(task, 'completion', payload)
+            raw = self.client.db.execute('SELECT payload FROM outbox ORDER BY id DESC LIMIT 1').fetchone()[0]
+            transport.request('POST', '/api/v1/device/tasks/' + task + '/completion', payload)
+            request = transport.opener.open.call_args.args[0]
+            self.assertEqual(raw.encode('utf-8'), request.data)
+            self.assertLessEqual(len(request.data), 2048)
+            self.assertEqual(payload, json.loads(request.data))
+        payload['text'] = '\x01' * 1000
+        with self.assertRaises(ValueError):
+            self.client.enqueue(task, 'completion', payload)
+        with self.assertRaises(ValueError):
+            transport.request('POST', '/api/v1/device/tasks/' + task + '/completion', payload)
 
     def test_saved_result_recovers_after_restart_with_same_completion_identity(self):
         task, attempt = str(uuid.uuid4()), str(uuid.uuid4())

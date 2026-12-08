@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from connector.client import DeliveryError
+from connector.client import DeliveryError, RECOVERY_RESPONSE_BYTES
 
 
 class UnknownExecution(Exception):
@@ -52,13 +52,77 @@ class Hermes:
             raise UnknownExecution('Result outside PoC contract; review local session')
         return result
 
-    def _run_bounded(self, arguments, prompt=b'', timeout=35):
+    def admit(self, client, attempt, objective):
+        if not isinstance(objective, str) or not objective.strip() or len(objective.encode()) > 8000:
+            raise ValueError('Invalid bounded objective')
+        run = client.prepare_hermes(attempt)
+        snapshot = self.rpc('create', request_id=run['create_id'])
+        client.record_hermes_session(attempt, snapshot['stored_session_id'])
+        client.begin_stream(attempt, snapshot)
+        task = client.db.execute('SELECT task FROM executions WHERE attempt=?', (attempt,)).fetchone()[0]
+        client.enqueue(task, 'session', {'attempt_id': attempt, 'session_id': snapshot['stored_session_id']})
+        if not client.flush_one():
+            raise UnknownExecution('Session mapping not acknowledged; preserve original identity')
+        client.mark_hermes_submission(attempt)  # Commit BEFORE the only prompt.submit call.
+        receipt = self.rpc('submit', session_id=snapshot['stored_session_id'],
+                           input_id=run['input_id'], text=objective)
+        client.record_hermes_admission(attempt, receipt['admission_id'], receipt['execution_generation'])
+        return client.hermes_run(attempt)
+
+    def recover(self, client, attempt):
+        run = client.hermes_run(attempt)
+        if not run['session_id']:
+            raise UnknownExecution('No confirmed session identity; manual review, no resubmission')
+        cursor = client.stream_cursor(attempt)
+        state = self.rpc('inspect', session_id=run['session_id'], admission_id=run['admission_id'], **(cursor if isinstance(cursor, dict) else {}))
+        client.sync_stream(attempt, state.get('replay'))
+        snapshot = state['snapshot']
+        if snapshot.get('stored_session_id') != run['session_id']:
+            raise UnknownExecution('Original session identity mismatch')
+        if not run['admission_id']:
+            matching = [item for item in snapshot.get('pending', []) if item.get('input_id') == run['input_id']]
+            if len(matching) != 1:
+                raise UnknownExecution('Admission receipt unavailable; manual review, never resubmit')
+            item = matching[0]
+            client.record_hermes_admission(attempt, item['admission_id'], item.get('execution_generation'))
+            return {'status': item['status'], 'outcome': item.get('outcome')}
+        receipt = state.get('receipt')
+        if not isinstance(receipt, dict) or receipt.get('admission_id') != run['admission_id']:
+            raise UnknownExecution('Original admission identity mismatch')
+        return receipt
+
+    def cancel(self, client, attempt):
+        run = client.hermes_run(attempt)
+        if not run['session_id'] or not run['admission_id']:
+            raise UnknownExecution('Cancellation requires original session and admission identity')
+        acknowledgment = self.rpc('cancel', session_id=run['session_id'], admission_id=run['admission_id'])
+        receipt = self.recover(client, attempt)
+        return {'requested_acknowledged': acknowledgment.get('acknowledged') is True,
+                'cancelled': receipt.get('status') == 'terminal' and receipt.get('outcome') == 'interrupted',
+                'receipt': receipt}
+
+    def rpc(self, operation, **payload):
+        if operation not in ('create', 'submit', 'inspect', 'cancel'):
+            raise ValueError('Unsupported Hermes operation')
+        runtime = json.loads(self._run_bounded(['--print-runtime-command']))
+        if not isinstance(runtime, list) or not runtime or not Path(runtime[0]).resolve().is_relative_to(self.root):
+            raise PermissionError('Hermes runtime must belong to the trusted installation')
+        helper = str(Path(__file__).with_name('hermes_rpc.py').resolve())
+        output = self._run_bounded([str(self.root / 'source'), str(self.workspace)],
+            json.dumps({'operation': operation, **payload}, ensure_ascii=False).encode(), timeout=20,
+            command=[runtime[0], '-I', helper], output_limit=RECOVERY_RESPONSE_BYTES)
+        value = json.loads(output)
+        if not isinstance(value, dict) or 'error' in value:
+            raise UnknownExecution('Hermes RPC unknown; no resubmission')
+        return value
+
+    def _run_bounded(self, arguments, prompt=b'', timeout=35, command=None, output_limit=131072):
         # Pipes cap capture without inheritable RLIMIT_FSIZE (which broke gateway SQLite).
         # Stopping this CLI is only detachment, never acknowledged gateway cancellation.
         with tempfile.TemporaryFile() as input_file, selectors.DefaultSelector() as selector:
             input_file.write(prompt)
             input_file.seek(0)
-            process = subprocess.Popen([str(self.launcher), *arguments], stdin=input_file,
+            process = subprocess.Popen([*(command or [str(self.launcher)]), *arguments], stdin=input_file,
                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=self.env,
                 cwd=self.workspace, start_new_session=True)
             output = bytearray()
@@ -77,7 +141,7 @@ class Hermes:
                             selector.unregister(key.fileobj)
                             continue
                         total += len(chunk)
-                        if total > 131072:
+                        if total > output_limit:
                             raise UnknownExecution('CLI output limit; inspect original session, do not rerun')
                         if key.fileobj is process.stdout:
                             output.extend(chunk)
@@ -103,12 +167,14 @@ class Hermes:
 
 
 
-def execute_one(client, adapter):
+def execute_one(client, adapter, gateway=False, target=None, stopped=lambda: False):
     """One task maximum. Persist admission marker before invoking any model."""
-    claim = client.poll()
+    claim = client.poll(target) if target else client.poll()
     if not claim:
         return False
     task, attempt = claim['task_id'], claim['attempt_id']
+    if stopped():
+        raise UnknownExecution('Emergency stop before admission; claim remains fenced')
     import uuid
     client.enqueue(task, 'event', {'attempt_id': attempt, 'event_id': str(uuid.uuid4()), 'kind': 'started'})
     if not client.flush_one():
@@ -116,6 +182,40 @@ def execute_one(client, adapter):
     client.begin_execution(task, attempt)
     # Any held claim blocks poll after restart; unknown execution is never resubmitted.
     try:
+        if stopped():
+            raise UnknownExecution('Emergency stop before prompt admission; no inference started')
+        if gateway:
+            adapter.admit(client, attempt, claim['objective'])
+            deadline, heartbeat = time.monotonic() + 120, time.monotonic()
+            while time.monotonic() < deadline:
+                if stopped():
+                    cancelled = adapter.cancel(client, attempt)
+                    if cancelled['receipt'].get('status') == 'terminal':
+                        client.settle_hermes(attempt, cancelled['receipt'])
+                        return True
+                    raise UnknownExecution('Emergency stop requested; cancellation not yet settled')
+                if time.monotonic() - heartbeat >= 10:
+                    claim_key = client.db.execute("SELECT key FROM claims WHERE state='held' LIMIT 1").fetchone()[0]
+                    snapshot = client.reconcile(claim_key)
+                    if snapshot and snapshot.get('task_id') == task and snapshot.get('attempt_id') == attempt and snapshot.get('cancel_requested'):
+                        cancelled = adapter.cancel(client, attempt)
+                        if cancelled['requested_acknowledged']:
+                            client.enqueue(task, 'event', {'attempt_id': attempt, 'event_id': str(uuid.uuid5(uuid.UUID(attempt), 'cancel_ack')), 'kind': 'cancel_acknowledged'})
+                        if cancelled['receipt'].get('status') == 'terminal':
+                            client.settle_hermes(attempt, cancelled['receipt'])
+                            return True
+                    run = client.hermes_run(attempt)
+                    client.transport.request('POST', '/api/v1/device/tasks/' + task + '/lease',
+                        {'attempt_id': attempt, 'session_id': run['session_id']})
+                    heartbeat = time.monotonic()
+                receipt = adapter.recover(client, attempt)
+                if receipt.get('status') == 'terminal':
+                    client.settle_hermes(attempt, receipt)
+                    return True
+                client.recover_stream(attempt)
+                client.flush_one()
+                time.sleep(3)
+            raise UnknownExecution('Original gateway admission still unresolved; no resubmission')
         result = adapter.execute(claim['objective'])
     except UnknownExecution:
         client.enqueue(task, 'checkpoint', {'attempt_id': attempt, 'revision': 1,

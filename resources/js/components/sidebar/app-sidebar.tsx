@@ -1,5 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
-import { ShieldCheck } from 'lucide-react';
+import { ConversationNavigation } from '@/components/chat/conversation-navigation';
+import type { ConversationNavigation as ConversationNavigationProps } from '@/types/conversations';
+import { Orbit } from 'lucide-react';
 import type * as React from 'react';
 import {
     Sidebar,
@@ -19,37 +21,41 @@ export function AppSidebar({
     currentUser,
     ...props
 }: React.ComponentProps<typeof Sidebar> & { currentUser: AuthUser }) {
-    const { name } = usePage<SharedProps>().props;
+    const { name, workspaceNavigation } = usePage<SharedProps<{ workspaceNavigation?: ConversationNavigationProps }>>().props;
 
     return (
-        <Sidebar variant="sidebar" {...props}>
+        <Sidebar collapsible="icon" variant="sidebar" {...props}>
             <SidebarHeader className="p-3 pb-2">
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton
                             size="lg"
-                            className="h-auto min-h-14 gap-3 rounded-lg p-3"
-                            render={<Link href="/dashboard" />}
+                            className="h-10 gap-2.5 rounded-lg px-2"
+                            render={<Link href="/chat" />}
                         >
-                            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                                <ShieldCheck className="size-4" aria-hidden="true" />
+                            <div className="flex size-7 shrink-0 items-center justify-center text-foreground">
+                                <Orbit className="size-5" aria-hidden="true" />
                             </div>
-                            <div className="grid flex-1 gap-0.5 text-left text-xs leading-tight">
+                            <div className="grid flex-1 text-left text-sm leading-tight">
                                 <span className="truncate font-semibold">{name}</span>
-                                <span className="truncate text-[10px] text-muted-foreground">
-                                    Workspace
-                                </span>
+
                             </div>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                 </SidebarMenu>
             </SidebarHeader>
-            <SidebarContent className="gap-3 pb-3">
-                {sidebarNavigation.map((section) => (
-                    <NavMain key={section.label} label={section.label} items={section.items} />
+            <SidebarContent className="gap-2 pb-3">
+                {sidebarNavigation.map((section, index) => (
+                    <NavMain
+                        key={section.label ?? `section-${index}`}
+                        label={section.label}
+                        defaultOpen={section.defaultOpen}
+                        items={section.items}
+                    />
                 ))}
+                {workspaceNavigation && <ConversationNavigation navigation={workspaceNavigation} />}
             </SidebarContent>
-            <SidebarFooter className="shrink-0 border-t border-sidebar-border p-3">
+            <SidebarFooter className="shrink-0 p-3">
                 <NavUser user={currentUser} />
             </SidebarFooter>
         </Sidebar>

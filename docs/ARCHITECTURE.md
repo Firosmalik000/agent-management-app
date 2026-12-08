@@ -1,5 +1,13 @@
 # Personal AI OS — Architecture and Decisions
 
+## Current Linux PoC checkpoint — 2026-12-08
+
+Real authenticated browser→Laravel→explicit target HTTPS connector→isolated Hermes→persisted result→browser succeeded. Actual tokens 590 input/12 output/602 total; quota and charged cost unavailable. Original completion recovery replay passed without resubmission. Separate real cancellation reached acknowledged interrupt + terminal/interrupted; stale-generation retry is deterministic-test evidence. Temporary device revoked/token401 and private token file removed. Monitoring remains execution-disabled by default.
+
+Final checks: 37 Laravel tests/421 assertions; Python31 pass/1 Windows skip; Pint/typecheck/build/diff pass. See [Phase 3 acceptance evidence](PHASE3_ACCEPTANCE.md) for §35 mapping, diagnostics and explicit limitations. Final events-panel addition has automated checks, not final browser QA. Lost create/settled-submit receipt recovery can still require manual review; never retry unknown prompts. Windows deferred. Do not automatically enter Phase4. No commit/push performed.
+
+## Historical baseline (superseded where conflicting)
+
 Status: proposed implementation design; existing foundation is verified, new components are not implemented.
 
 Retain Laravel 13 + Inertia React + MySQL. Shared hosting performs short authenticated requests, task persistence, approvals, and metadata synchronization. AI inference and agent tools execute locally. Redis, public local ports, persistent cloud workers, a vector database, and a second frontend are not prerequisites.

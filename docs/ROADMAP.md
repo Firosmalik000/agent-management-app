@@ -1,5 +1,18 @@
 # Roadmap, Prioritized Backlog and PoC
 
+## Phase4R + limited Phase5A — 2026-12-08
+
+Chat-first product shell/composer/drawers and device onboarding refined; owner-scoped provider/account-metadata/model registries and supported-path chat selector implemented. Owner approved snapshot + additive local migration (15 Ran); no credentials stored or provider requests.60 Laravel tests/703 assertions,48 Python pass/1 Windows skip,2 Markdown tests and typecheck/build/Pint/diff pass. Desktop/tablet/mobile dark/light inspected with screenshots; request lenses clean, no slow routes. Phase4I real inference/multi-turn/streaming/cancellation/recovery remains pending; no full Phase5 scope. Full evidence and continuation: [Personal AI OS checkpoint](context/checkpoint/personal-ai-os.md); operations: [owner guide](../connector/OWNER_GUIDE.md).
+
+
+## Current Linux PoC checkpoint — 2026-12-08
+
+Real authenticated browser→Laravel→explicit target HTTPS connector→isolated Hermes→persisted result→browser succeeded. Actual tokens 590 input/12 output/602 total; quota and charged cost unavailable. Original completion recovery replay passed without resubmission. Separate real cancellation reached acknowledged interrupt + terminal/interrupted; stale-generation retry is deterministic-test evidence. Temporary device revoked/token401 and private token file removed. Monitoring remains execution-disabled by default.
+
+Final checks: 37 Laravel tests/421 assertions; Python31 pass/1 Windows skip; Pint/typecheck/build/diff pass. See [Phase 3 acceptance evidence](PHASE3_ACCEPTANCE.md) for §35 mapping, diagnostics and explicit limitations. Final events-panel addition has automated checks, not final browser QA. Lost create/settled-submit receipt recovery can still require manual review; never retry unknown prompts. Windows deferred. Do not automatically enter Phase4. No commit/push performed.
+
+## Historical baseline (superseded where conflicting)
+
 ## Current verified continuation — 2026-12-08: durable local result recovery
 
 Phase 3 Linux remains IN PROGRESS. Latest completed slice: connector SQLite execution journal fences each attempt before adapter invocation, persists confirmed bounded result before delivery, and recovers that saved result with its original completion UUID. Exact queued payloads deduplicate locally; re-delivery after lost acknowledgment relies on existing hub completion idempotency. Unknown/uncommitted execution remains fenced and is never replayed. No Hermes session-resume RPC or automatic unknown-session recovery is claimed. Journal capped at 1000 entries; operator review required when full, no automatic deletion. Monitoring remains execution-disabled.

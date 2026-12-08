@@ -6,7 +6,9 @@ The complete, unchanged user specification is [MASTER DEVELOPMENT SPECIFICATION 
 
 Build a general-purpose personal intelligence workspace, not a coding-only agent dashboard. Preserve the Laravel monolith and native skills. The cloud stores canonical application records; authorized local devices execute work. Hermes is preferred where verified suitable, not assumed operational.
 
-Current authorized scope is specification §42: Phase 0 validation and Phase 1 discovery only. No new domain schema, connector, provider authentication, or production deployment is implemented by this milestone.
+Current scope progressed through owner-approved Phase 2 Linux foundation into Phase 3 Linux PoC. Real web-origin execution and cancellation evidence are recorded in PHASE3_ACCEPTANCE.md. Owner subsequently accepted Phase 3 Linux as a bounded PoC and authorized Phase 4 on 2026-12-08; Windows and production remain separate unverified/unapproved gates. Historical discovery statements below must not override the current checkpoint.
+
+Owner exception (2026-12-08): Phase4R design correction and limited Phase5A metadata resource management are explicitly authorized while Phase4I stays pending. No automatic full Phase5/adaptive routing/memory expansion. Current evidence is in the owning checkpoint.
 
 ## Documentation ownership
 

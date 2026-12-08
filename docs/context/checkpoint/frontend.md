@@ -1,5 +1,45 @@
 # Frontend Checkpoint
 
+## Navigation, Pairing Flow & Autonomous Workflow UI — 2026-12-08
+
+Updated `sidebar-navigation.ts` and `nav-main.tsx` with 5 collapsible groups (`WORKSPACE`, `AUTOMATION`, `AI MANAGEMENT`, `INTELLIGENCE`, `SYSTEM`), exact query-aware active highlighting, and honest disabled states for planned sections. Upgraded `devices/index.tsx` (`passwordConfirmed` gate CTA, `/devices/connect` auto-open sheet, 5s companion polling), `workflows/index.tsx` (`Run local slice`, `Auto-run`, `Cancel`, `/workflows?view=approvals`), and `intelligence/index.tsx` (evidence-based policy proposal approve/reject + inline `<img>`/`<video>`/`<audio>`/`<iframe>` preview drawer).
+
+## Universal Collaborative Intelligence UI (Phases 6–9) — 2026-12-08
+
+Added `Workflows` (`/workflows` -> `resources/js/pages/workflows/index.tsx`) and `Knowledge` (`/intelligence` -> `resources/js/pages/intelligence/index.tsx`) in `sidebar-navigation.ts`: objective DAG planner composer, dependency & single-writer lock badges, step action buttons + completion artifact drawer, execution adapter status cards, 3-tab Knowledge hub (`Memories`, `Skills & Evidence`, `Artifacts`) with companion `/v1/skills/discover` sync, pin/toggle controls, and safe preview/download links, plus pending-migration banners when `2026_12_08_210000` is unapplied locally.
+
+## Unified Intelligence Router & Native Workspace Upgrade — 2026-12-08
+
+Completed Milestones A–I UI: one-click `Connect this device` on `/devices`, `Open local folder` one-step workspace onboarding on `/projects`, `/combos` (8 starter templates + CRUD/duplicate), `/usage` (measured tokens, synced windows, routing decisions), Favorite toggles + `Antigravity CLI` badges on `/resources/models`, and grouped Combos/Favorites/Models + Reasoning effort selector + `Continue on alternative` handover in `/chat`. Verified HTTP 200, zero console/page errors, and zero horizontal overflow at 1440×960 & 390×844 in Google Chrome.
+
+## Real Host Integration & Operational Pool — 2026-12-08
+
+Upgraded `/devices` (live `personal-ai-companion.service` detection, downloadable `/devices/installer/linux`, full-path setup command, 120s pairing confirmation timeout, inline password-confirm CTA on 423), `/projects` (`Browse directory` label, 120s picker timeout, auto-loading explorer when linked), and `/resources/{accounts,models}` (live Codex pool view, 5h/7d rate-limit bars, `Add account` official OAuth dialog, `Refresh usage`, `Discover models`, reasoning-effort metadata, and `ModelSelector` surface labels). Verified in Google Chrome against the live host companion with zero console/page errors.
+
+## Product Experience & Native Workspace Correction — 2026-12-08
+
+Simplified shell (`sidebar-navigation.ts`, `app-layout.tsx`, `conversation-navigation.tsx`) and `/chat` progressive disclosure (Popover execution settings, per-conversation context menus, Help dialog, compact status tooltips, clean composer/empty state). Upgraded `/devices` (companion bridge + `personal-ai-os://` launch + Troubleshooting CLI dialog), `/projects` (type selector, native folder picker, read-only explorer), and `/resources/*` (`Discover local`, remove controls, verified vs catalog badges). Typecheck, Vite build, 2 Bun Markdown tests, and desktop 1440×960 / mobile 390×844 headless Chrome checks pass with zero horizontal overflow and zero JS page errors.
+
+## Phase4R / resource foundation — 2026-12-08
+
+Chat-first shell, tokens, composer and one contextual drawer; reusable resource shell/forms and functional supported-path model selector. Device onboarding compacted. Desktop1440/tablet768/mobile390 dark/light verified; mobile drawers corrected to full width.60 Laravel/703 assertions,2 Markdown, typecheck/build/Pint pass; screenshots and remaining acceptance in Personal AI OS checkpoint.
+
+
+## Owner usability continuation — 2026-12-08
+
+Added Devices onboarding/status UI reusing secure owner pairing/revocation; compact chat composer and advanced panels. Server-driven6000-character/7000-byte message limits, unchanged8000-byte execution context/16384-byte request envelope. Browser desktop/mobile checked without claiming pending work. Laravel53/605 assertions, Python48 pass/1 skip, Markdown2 and app gates pass. Personal AI OS checkpoint and connector/OWNER_GUIDE.md own full operation/acceptance details.
+
+
+## Phase4D–4H continuation — 2026-12-08
+
+Personal AI OS branding and chat-first root/login routing; project management and chat project selection; settings/files/activity/recovery panels implemented. Desktop/mobile390×844 checked; overflow and duplicate keys fixed. Markdown2 tests, typecheck/build pass. Real streaming/inference acceptance pending; see Personal AI OS checkpoint.
+
+
+## Phase4C chat workspace — 2026-12-08
+
+`/chat` and owner-scoped conversation route now reuse AppLayout/sidebar/base-nova, Inertia polling/forms, next-themes, and semantic CSS. New/recent/search/archive, message composer/rendering, safe Markdown/code highlighting/copy, status and device heartbeats implemented. Owner approved Bun dependencies react-markdown/rehype-highlight. Authenticated desktop/mobile390×844 QA verified creation/submission/persistence/copy/archive/theme/sidebar; real Hermes reply acceptance blocked by provider429, displayed as failed. Markdown2 deterministic tests/7 assertions; Laravel44/522; typecheck/build/Pint pass. No fabricated streaming. Personal AI OS checkpoint owns full acceptance debt and next action; do not mark Phase4 complete.
+
+
 ## Current continuation — 2026-12-08
 
 Phase 3 Linux remains IN PROGRESS, not full PoC acceptance. Latest verified slice: authenticated web submission (`GET /tasks/create`, `POST /tasks`) queues through the existing owner-scoped idempotent Foundation service and redirects to the existing owner-only result view. Sidebar exposes New task. Session/CSRF, HTTPS, no-store, bounded payload and 5/min throttle remain enforced; no connector or model starts from the form. Original recovered Hermes task is not replayed.
