@@ -1,5 +1,12 @@
 # Database Checkpoint
 
+## Local user seeder — 2026-12-08
+
+UserSeeder now creates an explicitly configured local login user; DatabaseSeeder delegates to it instead of creating test@example.com with the factory password. Config: `SEED_USER_NAME` (default Local Owner), required `SEED_USER_EMAIL`, required `SEED_USER_PASSWORD` (12–128 characters). Set these only in the local untracked environment; never commit a real password. Run `lerd artisan db:seed --class=UserSeeder` from the project once configured (clear cached config with `lerd artisan config:clear` if needed). Remove the seed password from local configuration after use. Seeder permits local/testing only, never verifies email or grants privileges, and preserves an existing matching user's name/password/security fields. It is NOT a password reset command.
+
+Verified: 34 Laravel tests / 406 assertions, including seeded-user login, rerun preservation, missing-password rejection and production guard; Pint/typecheck/build/diff checks pass. Existing build chunk warning remains. No live user seeded or secret selected, no migrations/provider calls/cost. Next web QA requires owner-provided local login/session; do not bypass authentication. Phase 3 remains incomplete.
+
+
 ## Ownership
 
 Owns database connections, schema migrations, model persistence invariants, seeders, factories, and testing database configuration:

@@ -1,3 +1,4 @@
+import sqlite3
 import tempfile
 import unittest
 import uuid
@@ -28,6 +29,55 @@ class ConnectorTest(unittest.TestCase):
     def tearDown(self):
         self.client.close()
         self.temp.cleanup()
+
+    def test_saved_result_recovers_after_restart_with_same_completion_identity(self):
+        task, attempt = str(uuid.uuid4()), str(uuid.uuid4())
+        self.transport.result = {'claim': {'task_id': task, 'attempt_id': attempt, 'objective': 'Test'}}
+        self.client.poll()
+        self.client.begin_execution(task, attempt)
+        self.client.save_execution_result(attempt, 'Confirmed response')
+        original_key = self.client.db.execute('SELECT completion_key FROM executions').fetchone()[0]
+        # Simulate process loss after result commit but before completion enqueue.
+        self.client.close()
+        self.client = Connector(self.path, self.transport)
+        self.assertIsNone(self.client.poll())
+        self.client.recover_execution_result(attempt)
+        self.client.recover_execution_result(attempt)
+        self.assertEqual(1, self.client.db.execute('SELECT COUNT(*) FROM outbox').fetchone()[0])
+        self.assertTrue(self.client.flush_one())
+        self.assertEqual(original_key, self.transport.calls[-1][2]['key'])
+        self.assertEqual('Confirmed response', self.transport.calls[-1][2]['text'])
+        # Lost acknowledgment/recovery resends exactly the original completion, not a model call.
+        self.client.recover_execution_result(attempt)
+        self.assertTrue(self.client.flush_one())
+        self.assertEqual(original_key, self.transport.calls[-1][2]['key'])
+        with self.assertRaises(ValueError):
+            self.client.save_execution_result(attempt, 'Changed response')
+
+    def test_unacknowledged_started_event_blocks_execution_fence(self):
+        task, attempt = str(uuid.uuid4()), str(uuid.uuid4())
+        self.transport.result = {'claim': {'task_id': task, 'attempt_id': attempt, 'objective': 'Test'}}
+        self.client.poll()
+        self.client.enqueue(task, 'event', {'attempt_id': attempt, 'event_id': str(uuid.uuid4()), 'kind': 'started'})
+        with self.assertRaises(ValueError):
+            self.client.begin_execution(task, attempt)
+        self.assertEqual(0, self.client.db.execute('SELECT COUNT(*) FROM executions').fetchone()[0])
+
+    def test_unknown_execution_stays_fenced_after_restart(self):
+        task, attempt = str(uuid.uuid4()), str(uuid.uuid4())
+        with self.assertRaises(ValueError):
+            self.client.begin_execution(task, attempt)
+        self.transport.result = {'claim': {'task_id': task, 'attempt_id': attempt, 'objective': 'Test'}}
+        self.client.poll()
+        self.client.begin_execution(task, attempt)
+        self.client.close()
+        self.client = Connector(self.path, self.transport)
+        with self.assertRaises(ValueError):
+            self.client.recover_execution_result(attempt)
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.client.begin_execution(task, attempt)
+        self.assertIsNone(self.client.poll())
+        self.assertEqual(0, self.client.db.execute('SELECT COUNT(*) FROM outbox').fetchone()[0])
 
     def test_claim_is_persisted_before_network_and_not_repeated_after_failure(self):
         self.transport.error = DeliveryError()

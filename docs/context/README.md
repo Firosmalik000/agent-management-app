@@ -1,5 +1,18 @@
 # Agent Management App — Documentation Index
 
+Latest verified: durable connector result journal/re-delivery slice; 34 Laravel tests/406 assertions and Python 23 passed/1 Windows skip; app gates pass. User seed existence/password match previously checked, no seed rerun. Phase 3 still incomplete; current checkpoint/handover owns next session-identity recovery and browser/cancellation gates.
+
+Latest 2026-12-08: local-only configurable UserSeeder added/tested; bounded Hermes pipe capture tested. Laravel 34/406 assertions; Python 19 passed/1 Windows skip; app gates pass. No live seed or model prompt. See current handover for setup and remaining browser/recovery/cancellation gates.
+
+## Current continuation — 2026-12-08
+
+Phase 3 Linux remains IN PROGRESS, not full PoC acceptance. Latest verified slice: authenticated web submission (`GET /tasks/create`, `POST /tasks`) queues through the existing owner-scoped idempotent Foundation service and redirects to the existing owner-only result view. Sidebar exposes New task. Session/CSRF, HTTPS, no-store, bounded payload and 5/min throttle remain enforced; no connector or model starts from the form. Original recovered Hermes task is not replayed.
+
+Verification: 31 Laravel tests / 394 assertions; Python 17 passed / 1 Windows-native skipped; typecheck, build and Pint pass. Existing >500kB build warning remains. Live unauthenticated HTTPS GET redirects 302 to login. Authenticated browser interaction/responsive QA and successful live submission profiling remain unverified (optimize_route returned zero samples). No migration, installation, provider prompt, credential changes, production change or additional expense.
+
+Next: use an owner-authorized browser session to verify submission→pending/result at mobile and desktop widths and capture request lenses/profiling. Then complete bounded streaming capture, durable automatic original-session recovery, usage and acknowledged cancellation before declaring §35 accepted. Windows vault/runtime/ACL remains separately deferred. Do not advance Phase 4 or repeat original execution.
+
+
 Last reconciled: 2026-12-07 (blueprint alignment: Laravel controller/strict-model structure + shadcn `base-nova` / `@base-ui/react` UI blueprint).
 
 This file is the canonical index for current project state. Module checkpoints own current capability, constraints, operational readiness, and remaining work. Dated plans or reports are historical references, not authoritative status sources.

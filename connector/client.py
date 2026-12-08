@@ -70,6 +70,8 @@ class Connector:
         self.clock = clock
         self.db.executescript('''
             CREATE TABLE IF NOT EXISTS claims (key TEXT PRIMARY KEY, snapshot TEXT, state TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS executions (
+                attempt TEXT PRIMARY KEY, task TEXT NOT NULL, completion_key TEXT NOT NULL, result TEXT);
             CREATE TABLE IF NOT EXISTS outbox (
                 id INTEGER PRIMARY KEY, path TEXT NOT NULL, payload TEXT NOT NULL,
                 attempts INTEGER NOT NULL DEFAULT 0, next_at REAL NOT NULL DEFAULT 0,
@@ -119,6 +121,41 @@ class Connector:
         with self.db:
             self.db.execute('DELETE FROM claims WHERE key=?', (key,))
 
+    def begin_execution(self, task, attempt):
+        """Persist a local invocation fence before model admission; never overwrite it."""
+        uuid.UUID(task)
+        uuid.UUID(attempt)
+        if self.db.execute('SELECT 1 FROM outbox LIMIT 1').fetchone():
+            raise ValueError('Started event must be acknowledged before model admission')
+        if self.db.execute('SELECT COUNT(*) FROM executions').fetchone()[0] >= 1000:
+            raise ValueError('Execution journal full; operator review required')
+        claims = self.db.execute("SELECT snapshot FROM claims WHERE state='held'").fetchall()
+        if not any(json.loads(row[0]).get('task_id') == task and
+                   json.loads(row[0]).get('attempt_id') == attempt for row in claims):
+            raise ValueError('Execution requires a matching held claim')
+        with self.db:
+            self.db.execute('INSERT INTO executions VALUES (?,?,?,NULL)',
+                            (attempt, task, str(uuid.uuid4())))
+
+    def save_execution_result(self, attempt, text):
+        """A crash before this commit remains unknown, never safe to rerun."""
+        if not isinstance(text, str) or len(text.encode()) > 1000:
+            raise ValueError('Invalid bounded execution result')
+        row = self.db.execute('SELECT result FROM executions WHERE attempt=?', (attempt,)).fetchone()
+        if not row or (row[0] is not None and row[0] != text):
+            raise ValueError('Missing invocation or conflicting result')
+        with self.db:
+            self.db.execute('UPDATE executions SET result=? WHERE attempt=?', (text, attempt))
+
+    def recover_execution_result(self, attempt):
+        """Requeue only a locally confirmed result, with its original completion UUID."""
+        uuid.UUID(attempt)
+        row = self.db.execute('SELECT task,completion_key,result FROM executions WHERE attempt=?', (attempt,)).fetchone()
+        if not row or row[2] is None:
+            raise ValueError('Execution outcome unknown; inspect original Hermes session, do not rerun')
+        self.enqueue(row[0], 'completion', {'attempt_id': attempt, 'key': row[1],
+                                         'status': 'succeeded', 'text': row[2]})
+
     def enqueue(self, task, operation, payload):
         uuid.UUID(task)
         if operation not in ('event', 'checkpoint', 'completion'):
@@ -133,11 +170,14 @@ class Connector:
         raw = json.dumps(payload)
         if len(raw.encode()) > 2048:
             raise ValueError('Payload exceeds hub limit')
+        path = '/api/v1/device/tasks/' + task + '/' + operation
         with self.db:
+            if self.db.execute('SELECT 1 FROM outbox WHERE path=? AND payload=?', (path, raw)).fetchone():
+                return
             if self.db.execute('SELECT COUNT(*) FROM outbox').fetchone()[0] >= 1000:
                 raise ValueError('Outbox full')
             self.db.execute('INSERT INTO outbox(path,payload) VALUES (?,?)',
-                            ('/api/v1/device/tasks/' + task + '/' + operation, raw))
+                            (path, raw))
 
     def flush_one(self):
         # FIFO ordering prevents completion overtaking checkpoint/event delivery.

@@ -1,4 +1,4 @@
-import { LayoutDashboard, type LucideIcon } from 'lucide-react';
+import { LayoutDashboard, Plus, type LucideIcon } from 'lucide-react';
 
 export interface NavigationChildItem {
     title: string;
@@ -23,6 +23,7 @@ export const sidebarNavigation: NavigationSection[] = [
     {
         label: 'Workspace',
         items: [
+            { title: 'New task', url: '/tasks/create', icon: Plus },
             {
                 title: 'Dashboard',
                 url: '/dashboard',

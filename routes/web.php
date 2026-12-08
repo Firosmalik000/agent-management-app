@@ -29,3 +29,7 @@ Route::post('/api/v1/tasks', OwnerTaskController::class)
     ->withoutMiddleware([HandleInertiaRequests::class, AddLinkHeadersForPreloadedAssets::class]);
 
 Route::get('/tasks/{task}', [OwnerTaskController::class, 'show'])->middleware('auth')->whereUuid('task');
+
+Route::get('/tasks/create', [OwnerTaskController::class, 'create'])->middleware('auth');
+Route::post('/tasks', [OwnerTaskController::class, 'store'])
+    ->middleware(['auth', DeviceApiBoundary::class.':16384', 'throttle:5,1']);

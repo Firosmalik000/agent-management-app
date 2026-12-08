@@ -45,3 +45,11 @@ Explicit integration probes (not default PHPUnit/unit discovery):
 - `tests/Integration/phase2_https_connector.py`: requires a private local synthetic fixture created by approved validation; exchanges pairing over HTTPS with normal TLS validation, sends heartbeat/capability, claims/delivers/reconciles synthetic result. No AI execution. Raw fixture must never be committed; owner fixture cleanup is mandatory after test.
 
 Observed Linux HTTPS and MySQL probes passed on 2026-12-07. Those are real integration evidence distinct from mocked Python unit tests. Windows secure-vault acceptance remains pending.
+
+## Durable execution result journal (Phase 3 opt-in library)
+
+`execute_one` now calls `begin_execution(task, attempt)` after started delivery and before invoking the adapter. This requires a matching local held claim and empty outbox; duplicate invocation rows fail closed. The private local SQLite `executions` table stores the task/attempt, stable completion UUID and optional confirmed result. It contains no provider credentials. Result metadata is sensitive: keep state local/private and never synchronize it. Journal capacity is 1000 entries; stop for operator review when full, rather than silently deleting recovery evidence. No MySQL schema change is needed.
+
+`save_execution_result(attempt, text)` commits a confirmed <=1000-byte response before `recover_execution_result(attempt)` queues completion. The latter can be explicitly called again on an existing Connector after restart; it only requeues saved text and the ORIGINAL completion UUID. Run ordinary FIFO delivery afterward; queuing does not prove server acknowledgment. Identical queued path/body is locally deduplicated; a repeat after acknowledgment remains server-idempotent. It never invokes Hermes. Conflicting saved text, missing receipt or NULL result is rejected. A crash before result commit remains unknown; do not rerun to recover it.
+
+This closes local saved-result delivery recovery, NOT Hermes admission/session identity recovery, active cancellation or full web-origin E2E acceptance. No new automatic polling/execution or recovery CLI is enabled. Tests exercise real SQLite reopen and offline-delivery boundaries with fake hub/model; no new provider inference was performed.

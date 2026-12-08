@@ -1,5 +1,37 @@
 # Handover — Personal AI OS
 
+## Current verified continuation — 2026-12-08: durable local result recovery
+
+Phase 3 Linux remains IN PROGRESS. Latest completed slice: connector SQLite execution journal fences each attempt before adapter invocation, persists confirmed bounded result before delivery, and recovers that saved result with its original completion UUID. Exact queued payloads deduplicate locally; re-delivery after lost acknowledgment relies on existing hub completion idempotency. Unknown/uncommitted execution remains fenced and is never replayed. No Hermes session-resume RPC or automatic unknown-session recovery is claimed. Journal capped at 1000 entries; operator review required when full, no automatic deletion. Monitoring remains execution-disabled.
+
+Current gates: Laravel 34 tests/406 assertions; Python 23 passed/1 Windows-native skip; Pint/typecheck/build/diff checks pass. Existing >500kB bundle warning remains. Tests cover result-commit→restart→requeue, stable identity, offline completion, duplicate invocation fence, result conflicts and pending started-event delivery. No new provider inference, paid fallback, MySQL migration, installation, production operation or expense. Existing local user was verified present with matching configured password in preceding read-only check; do not repeat seeding or expose secrets. User reports login ready; agent browser verification remains unperformed.
+
+Next prioritized work: persist actual Hermes admission/session identity before unknown interruption and validate read-only recovery of the ORIGINAL session, never prompt resubmission; retain acknowledged cancellation/usage and authenticated browser acceptance as open gates. Windows remains separately deferred. Do not advance Phase 4 or label §35 fully accepted. API-level saved-result recovery is implemented, not an unattended recovery command/daemon.
+
+
+## Adapter capture hardening — 2026-12-08
+
+Completed bounded pipe capture for both Hermes preflight and chat: combined stdout/stderr budget 128KiB, monotonic timeout, bounded stdin, no unbounded output files or inherited RLIMIT_FSIZE. Only the CLI process is terminated/reaped on overflow/timeout; this is detachment, NOT acknowledged gateway cancellation. Malformed/non-object/invalid-type events fail as UnknownExecution, preserving the existing checkpoint/no-replay path. No real Hermes/provider prompt was run.
+
+Verification: Python 19 passed / 1 Windows-native skipped, including real local Python child probes for stdout/stderr overflow, stdin roundtrip, nonzero exit and timeout plus malformed-event tests. Laravel 34 tests / 406 assertions, Pint/typecheck/build pass from the preceding seeder slice; these app files are unchanged by capture hardening. Existing build size warning remains. No new dependencies, migrations, live seed, credential changes or costs. Next: configure/run local UserSeeder and login for authenticated web QA; then durable original-session identity/recovery, usage and acknowledged cancellation. Phase 3 is still NOT accepted; Windows stays separate.
+
+
+## Local user seeder — 2026-12-08
+
+UserSeeder now creates an explicitly configured local login user; DatabaseSeeder delegates to it instead of creating test@example.com with the factory password. Config: `SEED_USER_NAME` (default Local Owner), required `SEED_USER_EMAIL`, required `SEED_USER_PASSWORD` (12–128 characters). Set these only in the local untracked environment; never commit a real password. Run `lerd artisan db:seed --class=UserSeeder` from the project once configured (clear cached config with `lerd artisan config:clear` if needed). Remove the seed password from local configuration after use. Seeder permits local/testing only, never verifies email or grants privileges, and preserves an existing matching user's name/password/security fields. It is NOT a password reset command.
+
+Verified: 34 Laravel tests / 406 assertions, including seeded-user login, rerun preservation, missing-password rejection and production guard; Pint/typecheck/build/diff checks pass. Existing build chunk warning remains. No live user seeded or secret selected, no migrations/provider calls/cost. Next web QA requires owner-provided local login/session; do not bypass authentication. Phase 3 remains incomplete.
+
+
+## Current continuation — 2026-12-08
+
+Phase 3 Linux remains IN PROGRESS, not full PoC acceptance. Latest verified slice: authenticated web submission (`GET /tasks/create`, `POST /tasks`) queues through the existing owner-scoped idempotent Foundation service and redirects to the existing owner-only result view. Sidebar exposes New task. Session/CSRF, HTTPS, no-store, bounded payload and 5/min throttle remain enforced; no connector or model starts from the form. Original recovered Hermes task is not replayed.
+
+Verification: 31 Laravel tests / 394 assertions; Python 17 passed / 1 Windows-native skipped; typecheck, build and Pint pass. Existing >500kB build warning remains. Live unauthenticated HTTPS GET redirects 302 to login. Authenticated browser interaction/responsive QA and successful live submission profiling remain unverified (optimize_route returned zero samples). No migration, installation, provider prompt, credential changes, production change or additional expense.
+
+Next: use an owner-authorized browser session to verify submission→pending/result at mobile and desktop widths and capture request lenses/profiling. Then complete bounded streaming capture, durable automatic original-session recovery, usage and acknowledged cancellation before declaring §35 accepted. Windows vault/runtime/ACL remains separately deferred. Do not advance Phase 4 or repeat original execution.
+
+
 Current verified milestone (2026-12-07): P0 restricted local inference accepted. Hermes v0.23.6 installed; isolated browser OAuth succeeds; actual openai-codex / gpt-6-sol prompt returns `PERSONAL_AI_OS_SMOKE_OK`, exit 0, 7160ms. Runtime reports 576 input + 11 output tokens. Zero tools configured; no tool events observed. See latest `PROGRESS.md` for command, failures and event schema.
 
 Read `context/README.md`, owning checkpoint, then relevant `ROADMAP.md`/`INTEGRATIONS.md`. Canonical specification remains `specs/personal-ai-os-v1.md`; architecture/decisions and task backlog are consolidated in `ARCHITECTURE.md` and `ROADMAP.md`, not missing parallel TASKS/DECISIONS files.
